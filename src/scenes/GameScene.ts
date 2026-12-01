@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { audioOf, isAnySoundOn, toggleAllSound } from '../audio/sound';
 import { BOARD_SIZE, P1_STORE, isStore, otherPlayer, storeOf } from '../logic/board';
 import { createGame, isLegalMove, legalMoves, playMove, randomPlayer, startNextRound } from '../logic/rules';
 import type { GameState, PitIndex, Player, Step } from '../logic/types';
@@ -13,7 +14,9 @@ import { TEXT_SIZE, addPixelText, digits, type PixelText } from '../display/pixe
 import {
   ICON_TEXT_DY,
   PROMPT_INDEX,
+  UI_ICONS_TEXTURE,
   UI_ICON_FRAME,
+  UI_ICON_INDEX,
   UI_PROMPTS_TEXTURE,
   UI_PROMPT_FRAME,
   addPromptIcon,
@@ -125,6 +128,7 @@ export class GameScene extends Phaser.Scene {
   private speedButton!: PixelText;
   private speedIcon!: Phaser.GameObjects.Image;
   private speedPrompt!: Phaser.GameObjects.Image;
+  private soundButton!: Phaser.GameObjects.Image;
   private pauseButton!: PixelText;
   private pauseIcon!: Phaser.GameObjects.Image;
   private pausePrompt!: Phaser.GameObjects.Image;
@@ -206,6 +210,7 @@ export class GameScene extends Phaser.Scene {
 
     this.renderBoard(this.state);
     this.refreshTurnUi();
+    audioOf(this).ensureMusic('bgm_game');
     this.showBanner(
       data.resume ? 'เล่นต่อจากที่บันทึกไว้' : `${this.names[this.state.current]} เริ่มก่อน`,
       PLAYER_CSS[this.state.current],
@@ -279,6 +284,11 @@ export class GameScene extends Phaser.Scene {
   /** The active input device (read by playtests). */
   get inputMode(): InputMode {
     return getInputMode(this);
+  }
+
+  /** True when either music or SFX is on (read by playtests). */
+  get soundOn(): boolean {
+    return isAnySoundOn(this);
   }
 
   /** Jump to the end of the current move's animation (tap anywhere / Space). */
@@ -421,13 +431,18 @@ export class GameScene extends Phaser.Scene {
     if (this.facing) this.p2Label.setOrigin(1, 0.5).setRotation(Math.PI);
     this.roundLabel = this.label(240, 14, '', TEXT_SIZE, CSS.dim).setOrigin(0.5);
 
-    this.speedButton = this.label(468, 14, '', TEXT_SIZE, CSS.gold, true).setOrigin(1, 0.5);
+    this.speedButton = this.label(448, 14, '', TEXT_SIZE, CSS.gold, true).setOrigin(1, 0.5);
     this.speedIcon = addUiIcon(this, 0, 14 + ICON_TEXT_DY, 'speed');
     this.speedPrompt = addPromptIcon(this, 0, 14 + ICON_TEXT_DY, 'keyF');
     for (const obj of [this.speedButton, this.speedIcon, this.speedPrompt]) {
       obj.setInteractive({ useHandCursor: true }).on('pointerdown', () => this.cycleSpeed());
       this.hudObjects.add(obj);
     }
+
+    this.soundButton = addUiIcon(this, 460, 14 + ICON_TEXT_DY, isAnySoundOn(this) ? 'soundOn' : 'soundOff')
+      .setInteractive({ useHandCursor: true })
+      .on('pointerdown', () => this.toggleSound());
+    this.hudObjects.add(this.soundButton);
 
     this.banner = this.label(240, 45, '', 14, CSS.gold, true).setOrigin(0.5).setAlpha(0);
     this.p1Label = this.label(12, 227, '', TEXT_SIZE, CSS.dim, true).setOrigin(0, 0.5);
@@ -545,6 +560,7 @@ export class GameScene extends Phaser.Scene {
   private select(pit: PitIndex): void {
     this.selectedPit = pit;
     this.messageOverride = null;
+    audioOf(this).playUi('sfx_select');
     this.refreshTurnUi();
   }
 
@@ -552,14 +568,21 @@ export class GameScene extends Phaser.Scene {
     if (this.selectedPit === null) return;
     this.selectedPit = null;
     this.messageOverride = null;
+    audioOf(this).playUi('sfx_ui_back');
     this.refreshTurnUi();
   }
 
   private cycleSpeed(): void {
     this.speed = nextSowSpeed(this.speed);
     saveSowSpeed(this.registry, this.speed);
+    audioOf(this).playUi('sfx_ui_click');
     this.speedButton.setText(this.speedText());
     this.layoutHudButtons();
+  }
+
+  private toggleSound(): void {
+    const on = toggleAllSound(this);
+    this.soundButton.setTexture(UI_ICONS_TEXTURE, UI_ICON_INDEX[on ? 'soundOn' : 'soundOff']);
   }
 
   // ── Playing a move ─────────────────────────────────────────────────────────
@@ -647,6 +670,7 @@ export class GameScene extends Phaser.Scene {
       case 'pickup':
         this.setShown(step.pit, 0);
         this.hand.take(step.player, step.pit, step.seeds);
+        if (!this.reducedMotion && !this.skipRequested) audioOf(this).playSfx('sfx_pickup');
         await this.wait(this.beat());
         break;
 
@@ -655,6 +679,7 @@ export class GameScene extends Phaser.Scene {
         await this.moveHandTo(step.pit, this.beat());
         this.dropTimes.push(this.time.now);
         this.setShown(step.pit, step.pitSeeds, true);
+        if (!this.reducedMotion && !this.skipRequested) audioOf(this).playDrop(isStore(step.pit), this.dropMs() <= 35);
         this.hand.dropped(step.handSeeds);
         // The empty hand stays open for a moment before it goes or picks up again.
         if (step.handSeeds === 0 && this.boardStyle === 'hand') await this.wait(this.pauseMs(160));
@@ -663,6 +688,7 @@ export class GameScene extends Phaser.Scene {
       case 'relay':
         this.setShown(step.pit, 0, true);
         this.hand.take(step.player, step.pit, step.seeds);
+        if (!this.reducedMotion && !this.skipRequested) audioOf(this).playSfx('sfx_pickup');
         this.showBanner(`หว่านต่อ ${step.seeds} เม็ด`, CSS.cream);
         await this.wait(this.dropMs() * 2);
         break;
@@ -672,6 +698,10 @@ export class GameScene extends Phaser.Scene {
         const store = storeOf(step.player);
         this.setShown(step.opposite, 0);
         this.setShown(step.pit, 0);
+        if (!this.reducedMotion && !this.skipRequested) {
+          audioOf(this).duckMusic(500);
+          audioOf(this).playSfx('sfx_capture');
+        }
         await this.flySeeds(step.opposite, store, step.toStore);
         this.setShown(store, this.shown[store] + step.toStore, true);
         this.showBanner(`กิน! +${step.toStore}`, PLAYER_CSS[step.player]);
@@ -685,6 +715,7 @@ export class GameScene extends Phaser.Scene {
         // No "move again" banner when the round ends right after (nothing left to play).
         // `this.state` already holds the result of the move being animated.
         if (this.state.phase !== 'playing') break;
+        if (!this.reducedMotion && !this.skipRequested) audioOf(this).playSfx('sfx_extra_turn');
         this.showBanner(`${this.names[step.player]} ได้เดินอีกตา!`, PLAYER_CSS[step.player]);
         if (step.player === AI_PLAYER) this.talk('extraTurn');
         await this.wait(this.pauseMs(600));
@@ -701,6 +732,7 @@ export class GameScene extends Phaser.Scene {
         this.setShown(step.pit, 0);
         await this.flySeeds(step.pit, store, step.seeds, 250);
         this.setShown(store, this.shown[store] + step.seeds, true);
+        if (!this.reducedMotion && !this.skipRequested) audioOf(this).playDrop(true, false);
         break;
       }
 
@@ -709,11 +741,16 @@ export class GameScene extends Phaser.Scene {
         break;
 
       case 'pass':
+        if (!this.reducedMotion && !this.skipRequested) audioOf(this).playSfx('sfx_pass');
         this.showBanner(`${this.names[step.player]} ไม่มีเม็ด ข้ามตา`, PLAYER_CSS[step.player]);
         await this.wait(this.pauseMs(800));
         break;
 
       case 'roundEnd':
+        if (!this.reducedMotion && !this.skipRequested) {
+          if (this.state.phase === 'roundOver') audioOf(this).playJingle('jingle_round_end');
+          else audioOf(this).playSfx('sfx_round_end');
+        }
         this.showBanner(`จบรอบ ${step.round}   ${step.stores[0]} : ${step.stores[1]}`, CSS.gold);
         await this.wait(this.pauseMs(900));
         break;
@@ -726,12 +763,14 @@ export class GameScene extends Phaser.Scene {
         this.setDead(step.pit, false);
         this.setShown(store, this.shown[store] - step.seeds);
         this.setShown(step.pit, this.shown[step.pit] + step.seeds, true);
+        if (!this.reducedMotion && !this.skipRequested) audioOf(this).playDrop(false, false);
         await this.wait(this.pauseMs(60));
         break;
       }
 
       case 'deadPit':
         this.setDead(step.pit, true);
+        if (!this.reducedMotion && !this.skipRequested) audioOf(this).playSfx('sfx_dead_pit');
         await this.wait(this.pauseMs(120));
         break;
 
@@ -844,7 +883,7 @@ export class GameScene extends Phaser.Scene {
     this.refreshPitStyles();
   }
 
-  /** Position the speed & pause icons + keyboard/gamepad shortcut prompts right-aligned to x 468. */
+  /** Position the speed & pause icons + keyboard/gamepad shortcut prompts. */
   private layoutHudButtons(): void {
     const mode = getInputMode(this);
     const showKey = mode === 'keyboard' || mode === 'gamepad';
@@ -853,8 +892,9 @@ export class GameScene extends Phaser.Scene {
       icon: Phaser.GameObjects.Image,
       prompt: Phaser.GameObjects.Image,
       frame: number,
+      rightEdge: number,
     ) => {
-      let right = 468;
+      let right = rightEdge;
       if (showKey) {
         prompt.setTexture(UI_PROMPTS_TEXTURE, frame).setPosition(right - UI_PROMPT_FRAME / 2, btn.y + ICON_TEXT_DY).setVisible(true);
         right -= UI_PROMPT_FRAME + 4;
@@ -864,8 +904,10 @@ export class GameScene extends Phaser.Scene {
       btn.setX(right);
       icon.setPosition(Math.round(right - btn.width - 3 - UI_ICON_FRAME / 2), btn.y + ICON_TEXT_DY);
     };
-    place(this.speedButton, this.speedIcon, this.speedPrompt, PROMPT_INDEX[mode === 'gamepad' ? 'padNorth' : 'keyF']);
-    place(this.pauseButton, this.pauseIcon, this.pausePrompt, PROMPT_INDEX[mode === 'gamepad' ? 'padStart' : 'keyP']);
+    // Leave room at x 452..468 for the 16×16 speaker mute button.
+    place(this.speedButton, this.speedIcon, this.speedPrompt, PROMPT_INDEX[mode === 'gamepad' ? 'padNorth' : 'keyF'], 448);
+    place(this.pauseButton, this.pauseIcon, this.pausePrompt, PROMPT_INDEX[mode === 'gamepad' ? 'padStart' : 'keyP'], 468);
+    this.soundButton.setTexture(UI_ICONS_TEXTURE, UI_ICON_INDEX[isAnySoundOn(this) ? 'soundOn' : 'soundOff']);
   }
 
   /** Set a one-off plain status message (also callable from playtests). */
@@ -921,6 +963,7 @@ export class GameScene extends Phaser.Scene {
   /** Gentle shake: that pit cannot be played. */
   private nudge(pit: PitIndex): void {
     this.setPlainMessage('เลือกได้เฉพาะหลุมฝั่งตัวเองที่มีเม็ด');
+    audioOf(this).playUi('sfx_invalid');
     if (this.reducedMotion) return;
     const shape = this.slots[pit].shape;
     const x = slotPosition(pit).x;

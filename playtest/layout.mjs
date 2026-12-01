@@ -150,7 +150,7 @@ export default [
 
   // ── Settings: the help line of every row ──
   ...go('SettingsScene'),
-  ...[0, 1, 2, 3, 4, 5].flatMap((i) => [run(`scene('SettingsScene').setFocus(${i});`), check(`settings, focus ${i}`)]),
+  ...[0, 1, 2, 3, 4, 5, 6, 7].flatMap((i) => [run(`scene('SettingsScene').setFocus(${i});`), check(`settings, focus ${i}`)]),
   ...INPUT_MODES.flatMap((m) => [run(`game.registry.set('inputMode', '${m}');`), check(`settings, ${m}`)]),
   run(`game.registry.set('inputMode', 'keyboard');`),
   background('bg-night'),

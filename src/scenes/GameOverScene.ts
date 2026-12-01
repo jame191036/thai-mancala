@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { audioOf } from '../audio/sound';
 import { CSS, PLAYER_CSS } from '../display/palette';
 import { TEXT_SIZE, addPixelText, type PixelText } from '../display/pixelText';
 import { Portrait } from '../display/portrait';
@@ -57,6 +58,11 @@ export class GameOverScene extends Phaser.Scene {
       addPixelText(this, width / 2, y, s, { size, color, bold });
 
     addBackground(this, 'bg-night');
+    const audio = audioOf(this);
+    audio.stopMusic();
+    if (data.winner === null) audio.playJingle('jingle_round_end');
+    else if (data.opponent !== 'human' && data.winner === AI_PLAYER) audio.playJingle('jingle_lose');
+    else audio.playJingle('jingle_win');
     const title = data.winner === null ? 'เสมอ!' : `${names[data.winner]} ชนะ!`;
     text(32, title, 32, data.winner === null ? CSS.gold : PLAYER_CSS[data.winner]);
     text(80, `${names[0]}  ${data.stores[0]} : ${data.stores[1]}  ${names[1]}`, 16, CSS.cream);
@@ -121,6 +127,7 @@ export class GameOverScene extends Phaser.Scene {
   choose(choice: GameOverChoice): void {
     if (this.leaving) return;
     this.leaving = true;
+    audioOf(this).playUi(choice === 'rematch' ? 'sfx_ui_click' : 'sfx_ui_back');
     const data = this.result;
     if (choice === 'rematch') {
       const again: GameSceneData = {

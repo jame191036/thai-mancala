@@ -7,6 +7,7 @@
  * While open, a transparent blocker covers the rest of the screen so nothing else reacts.
  */
 import type Phaser from 'phaser';
+import { audioOf } from '../audio/sound';
 import { COLORS, CSS } from '../display/palette';
 import { TEXT_SIZE, addPixelText, type PixelText } from '../display/pixelText';
 import { addPanel, attachPanel, syncPanel } from '../display/uiPanel';
@@ -68,12 +69,15 @@ export class Dropdown<T> {
   step(dir: 1 | -1): void {
     const { values } = this.cfg;
     const i = values.indexOf(this.cfg.get());
-    this.cfg.set(values[Math.max(0, Math.min(values.length - 1, i + dir))]);
+    const next = values[Math.max(0, Math.min(values.length - 1, i + dir))];
+    if (next !== this.cfg.get()) audioOf(this.scene).playUi('sfx_ui_click');
+    this.cfg.set(next);
     this.refresh();
   }
 
   open(): void {
     if (this.isOpen) return;
+    audioOf(this.scene).playUi('sfx_ui_click');
     const { x, y, width, values, labelOf } = this.cfg;
     const { width: w, height: h } = this.scene.scale;
     this.blocker = this.scene.add.rectangle(0, 0, w, h, 0x000000, 0.001).setOrigin(0).setDepth(DEPTH - 2).setInteractive();
@@ -124,6 +128,7 @@ export class Dropdown<T> {
   }
 
   private choose(i: number): void {
+    audioOf(this.scene).playUi('sfx_ui_click');
     this.cfg.set(this.cfg.values[i]);
     this.close();
     this.refresh();

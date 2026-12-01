@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { preloadAllAudio } from '../audio/sound';
 import { loadGameFont } from '../display/fonts';
 import { LID_FRAME, LID_TEXTURE } from '../display/deadLids';
 import { FACES_TEXTURE, FACE_FRAME } from '../display/portrait';
@@ -44,6 +45,9 @@ export class PreloaderScene extends Phaser.Scene {
       margin: UI_PANEL_MARGIN,
       spacing: UI_PANEL_SPACING,
     });
+
+    // Thai music & SFX (MP3 + OGG pairs, drawn by tools/audio/synth.cjs, GDD §9).
+    preloadAllAudio(this.load);
   }
 
   create(): void {

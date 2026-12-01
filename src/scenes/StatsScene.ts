@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { audioOf } from '../audio/sound';
 import { CSS } from '../display/palette';
 import { addPixelText, digits, type PixelText } from '../display/pixelText';
 import { onKeyDown } from '../input/keys';
@@ -115,10 +116,12 @@ export class StatsScene extends Phaser.Scene {
 
   choose(choice: StatsChoice): void {
     if (choice === 'back') {
+      audioOf(this).playUi('sfx_ui_back');
       const data: MainMenuData = { fromPage: 1 };
       this.scene.start(SceneKeys.MainMenu, data);
       return;
     }
+    audioOf(this).playUi('sfx_ui_click');
     if (!this.confirmingClear) {
       this.confirmingClear = true;
       this.refresh();

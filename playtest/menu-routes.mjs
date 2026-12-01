@@ -1,16 +1,16 @@
 // Every menu route of GDD §7 that exists so far (Title → Main Menu → Settings / Stats /
 // Credits → back), settings that survive a reload and reach the game, and statistics
 // counting a finished game. Clicks are base px × 2 (k = 2).
-//   Main menu bottom row: ตั้งค่า (176, 231) · สถิติ (240, 231) · เครดิต (304, 231)
-//   Settings: rows at y 48 / 77 / 106 / 135 / 164, options at x 282 / 384 (the last row: 265 / 333 / 401), "กลับ" at (240, 196)
+//   Main menu bottom row: ตั้งค่า (160, 231) · สถิติ (240, 231) · เครดิต (320, 231)
+//   Settings: rows at y 39 / 63 / 87 / 111 / 135 / 159 / 183, options at x 282 / 384 (last row: 265 / 333 / 401), "กลับ" at (240, 209)
 import { TO_MENU } from './lib/common.mjs';
 
 const MM = `scene('MainMenuScene')`;
 const SET = `scene('SettingsScene')`;
 const ST = `scene('StatsScene')`;
 const GS = `scene('GameScene')`;
-const DEFAULTS = { touch: 'แตะ 2 ครั้ง', motion: 'ปิด', vibration: 'เปิด', facing: 'ปิด', style: 'เม็ด' };
-const CHOSEN = { touch: 'แตะครั้งเดียว', motion: 'เปิด', vibration: 'ปิด', facing: 'เปิด', style: 'ตัวเลข' };
+const DEFAULTS = { music: 'เปิด', sfx: 'เปิด', touch: 'แตะ 2 ครั้ง', motion: 'ปิด', vibration: 'เปิด', facing: 'ปิด', style: 'เม็ด' };
+const CHOSEN = { music: 'ปิด', sfx: 'ปิด', touch: 'แตะครั้งเดียว', motion: 'เปิด', vibration: 'ปิด', facing: 'เปิด', style: 'ตัวเลข' };
 const GAMES = `(() => { const r = ${ST}.stats.results; return Object.values(r).reduce((n, m) => n + Object.values(m).reduce((k, t) => k + t.p1 + t.p2 + t.draw, 0), 0); })()`;
 
 let n = 0;
@@ -40,21 +40,25 @@ export default [
   { name: 'settings screen', action: 'waitFor', expression: `game.scene.isActive('SettingsScene')`, timeout: 3000 },
   { name: 'defaults (facing off: owner 2026-11-24)', action: 'expect', expect: { expression: `${SET}.values()`, equals: DEFAULTS } },
   { name: 'settings', action: 'screenshot' },
+  { name: '→ : music off', action: 'press', key: 'ArrowRight' },
+  ...keys('ArrowDown', 1),
+  { name: '→ : sfx off', action: 'press', key: 'ArrowRight' },
+  ...keys('ArrowDown', 1),
   { name: '→ : one tap', action: 'press', key: 'ArrowRight' },
   ...keys('ArrowDown', 1),
   { name: 'Enter toggles reduced motion on', action: 'press', key: 'Enter' },
   ...keys('ArrowDown', 1),
   { name: '→ : vibration off', action: 'press', key: 'ArrowRight' },
-  { name: 'click "เปิด" on the facing row', action: 'click', x: 2 * 384, y: 2 * 135 },
-  { name: 'the click moved the focus to its row', action: 'expect', expect: { expression: `${SET}.focus`, equals: 3 } },
+  { name: 'click "เปิด" on the facing row', action: 'click', x: 2 * 384, y: 2 * 159 },
+  { name: 'the click moved the focus to its row', action: 'expect', expect: { expression: `${SET}.focus`, equals: 5 } },
   ...keys('ArrowDown', 1),
   { name: '→ : hand', action: 'press', key: 'ArrowRight' },
   { name: 'hand chosen', action: 'expect', expect: { expression: `${SET}.values().style`, equals: 'มือ' } },
   { name: '→ → : numbers', action: 'press', key: 'ArrowRight' },
-  { name: 'all five changed', action: 'expect', expect: { expression: `${SET}.values()`, equals: CHOSEN } },
+  { name: 'all seven changed', action: 'expect', expect: { expression: `${SET}.values()`, equals: CHOSEN } },
   { name: 'settings-changed', action: 'screenshot' },
   ...keys('ArrowDown', 1),
-  { name: 'focus on "กลับ"', action: 'expect', expect: { expression: `${SET}.focus`, equals: 5 } },
+  { name: 'focus on "กลับ"', action: 'expect', expect: { expression: `${SET}.focus`, equals: 7 } },
   { name: 'Enter = back', action: 'press', key: 'Enter' },
   { name: 'menu, focus back on "ตั้งค่า"', action: 'waitFor', expression: `game.scene.isActive('MainMenuScene') && ${MM}.focusRow === 'pages' && ${MM}.focusCol === 0`, timeout: 3000 },
 
@@ -79,7 +83,7 @@ export default [
   { name: 'click "ตั้งค่า"', action: 'click', x: 2 * 176, y: 2 * 231 },
   { name: 'settings by mouse', action: 'waitFor', expression: `game.scene.isActive('SettingsScene')`, timeout: 3000 },
   { name: 'settings were kept', action: 'expect', expect: { expression: `${SET}.values()`, equals: CHOSEN } },
-  { name: 'click "กลับ" on settings', action: 'click', x: 2 * 240, y: 2 * 196 },
+  { name: 'click "กลับ" on settings', action: 'click', x: 2 * 240, y: 2 * 209 },
   { name: 'menu once more', action: 'waitFor', expression: `game.scene.isActive('MainMenuScene')`, timeout: 3000 },
   { name: 'click "เครดิต"', action: 'click', x: 2 * 304, y: 2 * 231 },
   { name: 'credits by mouse', action: 'waitFor', expression: `game.scene.isActive('CreditsScene')`, timeout: 3000 },

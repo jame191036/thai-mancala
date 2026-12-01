@@ -166,7 +166,7 @@
   - `src/characters.ts`: ชื่อ คำพูด และอารมณ์ของตัวละคร AI (ข้อมูลล้วน เจ้าของอนุมัติทุกประโยค **ห้ามแก้คำพูดโดยไม่ถาม**) `playerNames()` คืนชื่อตัวละคร ส่วนเมนูกับสถิติใช้ `OPPONENT_LABEL` ("AI ง่าย / กลาง / ยาก")
   - `src/ai/`: `ai.ts` (`chooseMove(state, level)` มีระดับ easy, medium, hard ไม่ import Phaser), `ai.worker.ts` + `AiClient.ts` (รันใน Web Worker ถ้าใช้ไม่ได้คำนวณบน main thread แทน) AI เล่นเป็น P2 ส่วน GameScene ถาม AI ใน `maybePlayAi()`
   - การประเมินของ AI นับเฉพาะเม็ดในเรือน (`sideWeight` 0 วัดแล้วดีที่สุด) ถ้าจะปรับฝีมือ ให้วัดด้วยการให้ AI แข่งกันก่อน แบบเดียวกับ `tests/ai.test.ts`
-  - `public/assets/`: asset ที่โหลดตอน runtime (`bamboo.png` มีเงากระดานในภาพ, `board.png`, `seeds.png`, `hand.png`, `lid.png`, `faces.png`, `logo.png`, `logo-small.png`, `bg-yard.png`, `bg-night.png`, `title-board.png`, `title-seeds.png`, `ui-icons.png`, `ui-prompts.png`, `ui-panel.png`) `index.html` ตั้ง `lang="th"` ไม่ให้เบราว์เซอร์เสนอแปลภาษา
+  - `public/assets/`: asset ที่โหลดตอน runtime (`bamboo.png` มีเงากระดานในภาพ, `board.png`, `seeds.png`, `hand.png`, `lid.png`, `faces.png`, `logo.png`, `logo-small.png`, `bg-yard.png`, `bg-night.png`, `title-board.png`, `title-seeds.png`, `ui-icons.png`, `ui-prompts.png`, `ui-panel.png`, และเสียง 20 คู่ MP3+OGG ใน `public/assets/audio/`) `index.html` ตั้ง `lang="th"` ไม่ให้เบราว์เซอร์เสนอแปลภาษา
 - **GameScene:** engine คำนวณทั้งตาก่อน แล้ว scene ค่อยเล่น `steps` ทีละ step ด้วย tween จากนั้น snap ให้ตรงกับ state ของ engine
   - ระหว่างหว่าน `state.current` เป็นคนถัดไปแล้ว ป้ายบอกตาจึงต้องใช้ `sowingPlayer`
   - field ที่เป็น public (`state`, `busy`, `choosePit()`, `legalPits()`, `displayedPits()`, `displayedDead()`, `reducedMotion`, `lastMovePit`, `records`, `dropTimes`, `buzzCount`) มีไว้ให้ playtest ใช้
@@ -189,11 +189,11 @@
 - **Branch:** งานใหม่ทำบน `dev` แล้ว merge เข้า `main` เมื่อเจ้าของสั่ง (เริ่ม 2026-11-24)
 
 ## สถานะปัจจุบัน
-- **อัปเดต (2026-12-01):** Beta ข้อ 2 งานภาพหลักเสร็จครบแล้ว — ไอคอน (`ui-icons.png` แบบ A), ป้ายปุ่มสลับตาม input (`ui-prompts.png` แบบ A) และปุ่ม/กรอบแผ่นไม้ 9-slice (`ui-panel.png` แบบ B, `src/display/uiPanel.ts`) อยู่ในเกมครบทุกหน้าแล้ว
-  - **งานถัดไป: Beta ข้อ 3 เสียงและเพลงสำเนียงไทย** (แต่งและสังเคราะห์ด้วยโค้ดให้เจ้าของฟัง preview ก่อนใส่เกม) แล้วต่อด้วย Beta ข้อ 4 tutorial, ข้อ 5 มือถือและ PWA (และตัวเลือก "แสดงตัวเลขบนหลุม")
+- **อัปเดต (2026-12-01):** Beta ข้อ 3 เสียงและเพลงสำเนียงไทยเสร็จแล้ว (`tools/audio/synth.cjs` สร้าง 20 คู่ MP3+OGG ใน `public/assets/audio/`, `src/audio/sound.ts` ระดับเสียงตาม GDD §9, ducking 500 ms ตอนกิน, จำกัดเสียงหยอดซ้อน ≤ 6 เสียง, กู้คืน AudioContext, แถวตั้งค่าเสียงเพลง/เอฟเฟกต์ และปุ่มลำโพงปิด/เปิดเสียงเร็วบน Title, MainMenu และ GameScene HUD) ตรวจใน `tests/audio.test.ts` และ `playtest/audio.mjs`
+  - **งานถัดไป: Beta ข้อ 4 โหมดสอนเล่น (Tutorial 5 ขั้น)** แล้วต่อด้วย Beta ข้อ 5 มือถือและ PWA (และตัวเลือก "แสดงตัวเลขบนหลุม")
   - **Vercel:** เจ้าของจะต่อ repo กับ Vercel เอง (Vite, `npm run build`, `dist`, production branch `main`)
 - มี GDD v0.2 และ acceptance criteria แล้ว
-- Scaffold Phaser 4 เสร็จแล้ว `npm run verify` ผ่าน (unit 262, playtest 521, touch 25)
+- Scaffold Phaser 4 เสร็จแล้ว `npm run verify` ผ่าน (unit 285, playtest 537, touch 25)
   - **verify ไม่นิ่งเป็นบางรอบ น่าจะเพราะ RAM เครื่องไม่พอ** (2026-11-25 ตอนเหลือราว 450 MB Chrome ฟ้อง `ERR_INSUFFICIENT_RESOURCES` พร้อม context lost และหน้าโหลดไม่ขึ้น พอเหลือราว 1 GB ผ่านหมด แต่ยังมี warning context lost บ้าง) **ก่อนรัน verify ให้ปิดโปรแกรมที่กิน RAM และ dev server ที่ไม่ใช้:** เคยเจอ warning "WebGL context lost", หน้าค้างราว 0.5 วินาทีจน playtest จอยพลาดปุ่ม 3 ข้อ และ harness จบด้วย exit 2 หนึ่งครั้ง ดูได้จากเช็ก "within 100ms" ที่ใช้เวลาหลายร้อย ms ให้รันซ้ำก่อนสรุปว่าเป็นบั๊ก **`ERR_ABORTED` ของ `ai.worker` แก้แล้ว (2026-11-25):** ปิด worker กลางการโหลดไฟล์ แล้ว Chrome รายงานตอนเปลี่ยนหน้าครั้งถัดไป `AiClient.destroy()` จึงรอข้อความ `ready` จาก worker ก่อนปิด (`vs-ai.mjs` ตรวจ) (วัดแล้ว 2026-11-24 ว่ากระดานใหม่ไม่ได้ทำให้เฟรมช้าลง)
 - **M0 rules engine เสร็จแล้ว** (`src/logic/`) ผ่าน F1–F16, AC-R1–R19 และ fuzz test (เกมสั้นและเกมเต็มที่สุ่มเล่นจบทุกเกม)
 - **GameScene เล่นได้ครบ** ด้วยภาพจริงแล้ว (กระดาน ลูกแก้ว มือ ฝาหลุมตาย ตัวละคร AI) ส่วนปุ่มและไอคอนยังเป็นกราฟิกชั่วคราว
@@ -215,7 +215,7 @@
     - playtest แตะ 2 ครั้งบนมือถือจำลอง (AC-UI8)
     - วัดเวลาเล่นจริง (GDD Appendix A ข้อ 3)
 - **เจ้าของตัดสิน 2026-11-24:** "หันหน้าเข้าหากัน" ปิดเป็นค่าเริ่มต้น และหน้าเครดิตไม่ใส่ชื่อผู้พัฒนา
-- **ยังไม่มี:** เสียง, tutorial, ตัวเลือก "แสดงตัวเลข" (ทำได้แล้วเพราะมีภาพเม็ด), หน้าจอหมุนเครื่อง, เต็มจอบน Android
+- **ยังไม่มี:** tutorial, ตัวเลือก "แสดงตัวเลข" (ทำได้แล้วเพราะมีภาพเม็ด), หน้าจอหมุนเครื่อง, เต็มจอบน Android
 - **ลำดับงานที่ตกลงกับเจ้าของ:** (1) 5/7 รอบ ✅ (2) พักเกมและบันทึก ✅ (3) จอย ✅ (4) งานค้าง Alpha ✅ แล้วต่อด้วย **Beta บน branch `dev`** คือ ตัวอักษรไทยแบบพิกเซล, งานภาพ codixel, เสียง, tutorial, มือถือและ PWA
 - **Beta ข้อ 1 ตัวอักษรไทย ✅ (2026-11-24):** ใช้ **Mali 13 px แบบ 1 บิต** (เจ้าของเปลี่ยนจาก Chakra Petch เป็นฟอนต์มีหัวในวันเดียวกัน GDD §10)
 - **เวลาเล่นจริงที่วัดได้:** เกมเต็ม 3 รอบใช้ 7–15 นาที น้อยกว่าที่ GDD ประมาณไว้ (15–30 นาที) เจ้าของเลือก**คง 3/5/7 ไว้** (2026-11-24) อย่าเสนอปรับซ้ำ
@@ -228,6 +228,7 @@
   - คลิกเลือกด้วยเมาส์แล้วโฟกัสไม่ย้าย กด Enter ต่อจึงเริ่มเกมได้ (ทั้งแถวตัวเลือกและ dropdown)
   - **ใน playtest ต้องรอสักครู่หลังเปิด dropdown ก่อนคลิกตัวเลือก** เพราะ object ที่สร้างระหว่างคลิกจะรับ input ได้ตั้งแต่ frame ถัดไป
 - **Beta ข้อ 2 งานภาพ ✅ (2026-12-01):** กระดาน ลูกแก้ว พื้นแคร่ไม้ไผ่ มือ ฝาหลุมตาย ตัวละคร AI ไอคอนแท็บ โลโก้ พื้นหลังเมนู กระดานหยอดเองในหน้า Title ไอคอน UI (`ui-icons.png`) ป้ายปุ่ม (`ui-prompts.png` สลับตาม input ล่าสุด) และปุ่ม/กรอบแผ่นไม้ 9-slice (`ui-panel.png` แบบ B) อยู่ในเกมครบทุกหน้าแล้ว (เจ้าของอนุมัติทุกอย่าง)
+- **Beta ข้อ 3 เสียงและเพลง ✅ (2026-12-01):** แต่งและสังเคราะห์เสียงไทยด้วยโค้ด (`tools/audio/synth.cjs` + `ffmpeg-static`) ส่งออก MP3+OGG ครบ 20 เสียง (`bgm_menu`, `bgm_game`, 3 จิงเกิล, 15 SFX) พร้อม ducking ตอนกิน, จำกัดเสียงหยอด ≤ 6, แถวตั้งค่าเสียง และปุ่มปิดเสียงเร็วบนหน้า Title / เมนู / HUD หน้าเล่น
   - **แบบการเล่น 3 แบบในหน้าตั้งค่า** (`boardStyle` เจ้าของเลือก 2026-11-24): `marbles` เม็ด (ค่าเริ่มต้น), `hand` มือ, `numbers` ตัวเลขในหลุม มือกับวงกลมอยู่ใน `src/display/sowingHand.ts` และ `playtest/styles.mjs` ตรวจว่าทั้ง 3 แบบได้ผลการเดินเหมือนกัน
 - **เจ้าของตัดสิน 2026-11-24:**
   - ตัวละคร AI มีใน v1: น้องแก้ว (ง่าย), ลุงเคี่ยม (กลาง), ยายขุม (ยาก) ดู GDD §6

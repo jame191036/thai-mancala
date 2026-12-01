@@ -182,6 +182,10 @@ export const REDUCED_MOTION: Flag = { key: 'reducedMotion', fallback: prefersRed
 export const VIBRATION: Flag = { key: 'vibration', fallback: () => true };
 /** Two people facing each other across the device: P2's names and numbers upside down. */
 export const FACING: Flag = { key: 'facing', fallback: () => false };
+/** Background music & jingles (GDD §7, §9). */
+export const MUSIC: Flag = { key: 'music', fallback: () => true };
+/** Board sound effects & UI clicks (GDD §7, §9). */
+export const SFX: Flag = { key: 'sfx', fallback: () => true };
 
 export function parseFlag(raw: unknown, fallback: boolean): boolean {
   return typeof raw === 'boolean' ? raw : fallback;

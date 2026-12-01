@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { audioOf } from '../audio/sound';
 import { CSS } from '../display/palette';
 import { onKeyDown } from '../input/keys';
 import { onPadAction, type PadAction } from '../input/gamepad';
@@ -6,7 +7,9 @@ import {
   BOARD_STYLES,
   BOARD_STYLE_LABEL,
   FACING,
+  MUSIC,
   REDUCED_MOTION,
+  SFX,
   VIBRATION,
   loadBoardStyle,
   loadFlag,
@@ -21,7 +24,7 @@ import type { PixelText } from '../display/pixelText';
 import { PromptBar, pGap, pPrompt, pText } from '../ui/promptBar';
 import { TEXT_SIZE, addBackground, addButton, addText, createFocusFrame, frameAround, paintButton } from '../ui/widgets';
 
-export type SettingId = 'touch' | 'motion' | 'vibration' | 'facing' | 'style';
+export type SettingId = 'music' | 'sfx' | 'touch' | 'motion' | 'vibration' | 'facing' | 'style';
 
 interface SettingRow {
   id: SettingId;
@@ -41,9 +44,9 @@ export const SETTINGS_LAYOUT = {
   optionX: { 2: [282, 384], 3: [265, 333, 401] },
   optionW: { 2: 96, 3: 62 },
   labelX: 226,
-  firstY: 48,
-  gapY: 29,
-  backY: 196,
+  firstY: 39,
+  gapY: 24,
+  backY: 209,
 } as const;
 
 /**
@@ -86,6 +89,8 @@ export class SettingsScene extends Phaser.Scene {
     });
 
     const defs: Omit<SettingRow, 'items'>[] = [
+      flagRow('music', 'เสียงเพลง', 'เพลงประกอบและจิงเกิลสำเนียงไทยในเมนูและระหว่างเล่น', MUSIC, true),
+      flagRow('sfx', 'เสียงเอฟเฟกต์', 'เสียงหยอดลูกแก้ว การกิน ฝาหลุมตาย และปุ่มต่าง ๆ', SFX, true),
       {
         id: 'touch',
         label: 'แตะบนจอสัมผัส',
@@ -108,7 +113,7 @@ export class SettingsScene extends Phaser.Scene {
     ];
 
     addBackground(this, 'bg-night');
-    addText(this, width / 2, 20, 'ตั้งค่า', 18, CSS.gold);
+    addText(this, width / 2, 17, 'ตั้งค่า', 16, CSS.gold);
     this.rows = defs.map((def, r) => {
       const y = SETTINGS_LAYOUT.firstY + r * SETTINGS_LAYOUT.gapY;
       const count = def.options.length === 3 ? 3 : 2;
@@ -132,8 +137,8 @@ export class SettingsScene extends Phaser.Scene {
       onHover: () => this.setFocus(this.rows.length),
     });
 
-    this.help = addText(this, width / 2, 226, '', TEXT_SIZE, CSS.cream, false);
-    new PromptBar(this, width / 2, 256).bindInputMode((mode) => {
+    this.help = addText(this, width / 2, 232, '', TEXT_SIZE, CSS.cream, false);
+    new PromptBar(this, width / 2, 258).bindInputMode((mode) => {
       if (mode === 'gamepad') {
         return [pPrompt('padDpadUD'), pText('เลือก'), pGap(), pPrompt('padDpadLR'), pText('เปลี่ยน'), pGap(), pPrompt('padEast'), pText('กลับ')];
       }
@@ -196,6 +201,8 @@ export class SettingsScene extends Phaser.Scene {
 
   private pick(row: SettingRow, option: number): void {
     row.set(option);
+    audioOf(this).syncSettings();
+    audioOf(this).playUi('sfx_ui_click');
     this.refresh();
   }
 
@@ -213,6 +220,7 @@ export class SettingsScene extends Phaser.Scene {
   }
 
   private leave(): void {
+    audioOf(this).playUi('sfx_ui_back');
     const data: MainMenuData = { fromPage: 0 };
     this.scene.start(SceneKeys.MainMenu, data);
   }

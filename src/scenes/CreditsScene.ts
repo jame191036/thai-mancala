@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { audioOf } from '../audio/sound';
 import { CSS } from '../display/palette';
 import { onKeyDown } from '../input/keys';
 import { onPadAction } from '../input/gamepad';
@@ -34,7 +35,7 @@ export class CreditsScene extends Phaser.Scene {
     line(140, 'THAILEX: mahk khum (หมากขุม) · thailex.info');
     line(161, 'แบบตามวิดีโอ: youtube.com/watch?v=ZwP1hlU_m_c');
 
-    line(184, 'งานภาพ: กระดานและลูกแก้ววาดขึ้นใหม่สำหรับเกมนี้ · เสียง: ยังไม่มี', CSS.dim);
+    line(184, 'งานภาพ: วาดขึ้นใหม่สำหรับเกมนี้ · เสียงและเพลง: สังเคราะห์ด้วยโค้ด', CSS.dim);
     line(210, 'ไม่ได้ลอกลายหรือภาพจากงานที่มีลิขสิทธิ์', CSS.dim);
 
     const back = addButton(this, width / 2, CREDITS_LAYOUT.backY, 'กลับ', { width: 90, icon: 'back', onClick: () => this.leave() });
@@ -56,6 +57,7 @@ export class CreditsScene extends Phaser.Scene {
   }
 
   private leave(): void {
+    audioOf(this).playUi('sfx_ui_back');
     const data: MainMenuData = { fromPage: 2 };
     this.scene.start(SceneKeys.MainMenu, data);
   }

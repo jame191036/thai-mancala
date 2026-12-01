@@ -48,7 +48,7 @@ export default [
   // Speed button cycles ปกติ(1) → เร็ว(2) → เร็วมาก(4) → ช้ามาก(0.25) → ช้า(0.5) → ปกติ (F key does the same).
   { name: 'press F', action: 'press', key: 'f' },
   { name: 'speed เร็ว (×2)', action: 'expect', expect: { expression: `${GS}.speed`, equals: 2 } },
-  { name: 'click the speed button', action: 'click', x: 2 * 460, y: 2 * 14 },
+  { name: 'click the speed button', action: 'click', x: 2 * 420, y: 2 * 14 },
   { name: 'speed เร็วมาก (×4)', action: 'expect', expect: { expression: `${GS}.speed`, equals: 4 } },
 
   // Keyboard: P2 to move; → selects the leftmost legal pit on screen, Enter sows.

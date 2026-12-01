@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
+import { audioOf, isAnySoundOn, toggleAllSound } from '../audio/sound';
 import { CSS } from '../display/palette';
 import { TitleDemo } from '../display/titleDemo';
+import { UI_ICONS_TEXTURE, UI_ICON_INDEX, addUiIcon } from '../display/uiIcons';
 import { setInputMode } from '../input/inputMode';
 import { REDUCED_MOTION, loadFlag } from '../settings';
 import { SceneKeys } from '../types/scenes';
@@ -28,15 +30,24 @@ export class TitleScene extends Phaser.Scene {
     addBackground(this, 'bg-yard');
     addLogo(this, 'logo', 26);
     addText(this, width / 2, 108, 'การละเล่นพื้นบ้านไทย · 2 คน หรือเล่นกับ AI', TEXT_SIZE, CSS.cream, false);
+    audioOf(this).ensureMusic('bgm_menu');
 
     this.demo = new TitleDemo(this, still);
 
     const prompt = addText(this, width / 2, 152, 'แตะ / คลิก / กดปุ่มใดก็ได้เพื่อเริ่ม', TEXT_SIZE, CSS.cream);
     if (!still) this.tweens.add({ targets: prompt, alpha: 0.35, duration: 700, yoyo: true, repeat: -1 });
 
-    // Any pointer, key or gamepad button. A pad that only now becomes visible to the
-    // browser reports "connected" rather than a button press, so that counts too.
-    this.input.once('pointerdown', (p: Phaser.Input.Pointer) => {
+    const soundBtn = addUiIcon(this, 20, 18, isAnySoundOn(this) ? 'soundOn' : 'soundOff')
+      .setInteractive({ useHandCursor: true })
+      .on('pointerdown', () => {
+        const on = toggleAllSound(this);
+        soundBtn.setTexture(UI_ICONS_TEXTURE, UI_ICON_INDEX[on ? 'soundOn' : 'soundOff']);
+      });
+
+    // Any pointer (except the mute icon), key or gamepad button starts the menu.
+    // A pad that only now becomes visible reports "connected", so that counts too.
+    this.input.on('pointerdown', (p: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
+      if (over.includes(soundBtn)) return;
       setInputMode(this, p.wasTouch ? 'touch' : 'mouse');
       this.start();
     });
@@ -58,6 +69,7 @@ export class TitleScene extends Phaser.Scene {
   start(): void {
     if (this.leaving) return;
     this.leaving = true;
+    audioOf(this).playUi('sfx_ui_click');
     this.scene.start(SceneKeys.MainMenu);
   }
 }

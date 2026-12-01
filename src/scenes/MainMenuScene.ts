@@ -1,9 +1,10 @@
 import Phaser from 'phaser';
+import { audioOf, isAnySoundOn, toggleAllSound } from '../audio/sound';
 import { FULL_GAME_ROUND_OPTIONS } from '../logic/rules';
 import type { GameMode, Ruleset } from '../logic/types';
 import { CSS } from '../display/palette';
 import { TEXT_SIZE, addPixelText, type PixelText, type PixelTextStyle } from '../display/pixelText';
-import { attachButtonIcon, type UiIcon } from '../display/uiIcons';
+import { UI_ICONS_TEXTURE, UI_ICON_INDEX, addUiIcon, attachButtonIcon, type UiIcon } from '../display/uiIcons';
 import { attachPanel } from '../display/uiPanel';
 import { onKeyDown } from '../input/keys';
 import { onPadAction, type PadAction } from '../input/gamepad';
@@ -141,12 +142,23 @@ export class MainMenuScene extends Phaser.Scene {
 
     addBackground(this, 'bg-yard');
     addLogo(this, 'logo-small', L.logoY);
+    audioOf(this).ensureMusic('bgm_menu');
+
+    const soundBtn = addUiIcon(this, 20, 18, isAnySoundOn(this) ? 'soundOn' : 'soundOff')
+      .setInteractive({ useHandCursor: true })
+      .on('pointerdown', () => {
+        const on = toggleAllSound(this);
+        soundBtn.setTexture(UI_ICONS_TEXTURE, UI_ICON_INDEX[on ? 'soundOn' : 'soundOff']);
+      });
 
     // ── Continue a saved game (only when one exists) ──
     const saved = loadSavedGame();
     this.hasSave = saved !== null;
     const resume = () => {
-      if (saved) this.scene.start(SceneKeys.Game, { resume: saved });
+      if (saved) {
+        audioOf(this).playUi('sfx_ui_click');
+        this.scene.start(SceneKeys.Game, { resume: saved });
+      }
     };
     if (saved) {
       const s = saved.state;
@@ -205,7 +217,10 @@ export class MainMenuScene extends Phaser.Scene {
     this.rows.push({ id: 'start', items: [startBtn], activate: () => this.startChosen() });
 
     // ── Other screens ──
-    const openPage = (i: number) => this.scene.start(MENU_PAGES[i].key);
+    const openPage = (i: number) => {
+      audioOf(this).playUi('sfx_ui_click');
+      this.scene.start(MENU_PAGES[i].key);
+    };
     const pageButtons = MENU_PAGES.map((page, i) => {
       const b = addPixelText(this, L.pagesX[i], L.pagesY, page.label, {
         ...CHOICE_STYLE,
@@ -274,6 +289,7 @@ export class MainMenuScene extends Phaser.Scene {
   }
 
   private start(ruleset: Ruleset, mode: GameMode): void {
+    audioOf(this).playUi('sfx_ui_click');
     const data: GameSceneData =
       mode === 'short'
         ? { mode: 'short', ruleset, opponent: this.opponent }
@@ -389,6 +405,7 @@ export class MainMenuScene extends Phaser.Scene {
       attachPanel(this, b, 'normal');
       // A mouse pick does not move the keyboard/gamepad focus (Enter still starts the game).
       b.on('pointerdown', () => {
+        audioOf(this).playUi('sfx_ui_click');
         onPick(v);
         this.refreshAll();
       });
@@ -396,7 +413,9 @@ export class MainMenuScene extends Phaser.Scene {
     });
     const step = (dir: 1 | -1) => {
       const i = values.indexOf(current());
-      onPick(values[Math.max(0, Math.min(values.length - 1, i + dir))]);
+      const next = values[Math.max(0, Math.min(values.length - 1, i + dir))];
+      if (next !== current()) audioOf(this).playUi('sfx_ui_click');
+      onPick(next);
     };
     this.rows.push({ id, items, selected: () => values.indexOf(current()), step });
   }

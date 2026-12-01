@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { audioOf } from '../audio/sound';
 import { COLORS, CSS } from '../display/palette';
 import { TEXT_SIZE, addPixelText, type PixelText } from '../display/pixelText';
 import { attachButtonIcon, type UiIcon } from '../display/uiIcons';
@@ -90,6 +91,7 @@ export class PauseScene extends Phaser.Scene {
   }
 
   choose(action: PauseAction): void {
+    audioOf(this).playUi(action === 'resume' || action === 'menu' ? 'sfx_ui_back' : 'sfx_ui_click');
     const game = this.scene.get(SceneKeys.Game) as GameScene;
     switch (action) {
       case 'resume':
