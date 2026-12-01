@@ -5,6 +5,7 @@ import { FACES_TEXTURE, FACE_FRAME } from '../display/portrait';
 import { HAND_FRAME, HAND_TEXTURE } from '../display/sowingHand';
 import { TITLE_BOARD_TEXTURE, TITLE_SEEDS_TEXTURE, TITLE_SEED_FRAME } from '../display/titleDemo';
 import { UI_ICONS_TEXTURE, UI_ICON_FRAME, UI_PROMPTS_TEXTURE, UI_PROMPT_FRAME } from '../display/uiIcons';
+import { UI_PANEL_FRAME, UI_PANEL_MARGIN, UI_PANEL_SPACING, UI_PANEL_TEXTURE } from '../display/uiPanel';
 import { SceneKeys } from '../types/scenes';
 
 /** Loads every asset with a progress bar (and the game font), then shows the title screen. */
@@ -37,6 +38,12 @@ export class PreloaderScene extends Phaser.Scene {
     this.load.spritesheet(HAND_TEXTURE, 'assets/hand.png', { frameWidth: HAND_FRAME.width, frameHeight: HAND_FRAME.height });
     this.load.spritesheet(UI_ICONS_TEXTURE, 'assets/ui-icons.png', { frameWidth: UI_ICON_FRAME, frameHeight: UI_ICON_FRAME });
     this.load.spritesheet(UI_PROMPTS_TEXTURE, 'assets/ui-prompts.png', { frameWidth: UI_PROMPT_FRAME, frameHeight: UI_PROMPT_FRAME });
+    this.load.spritesheet(UI_PANEL_TEXTURE, 'assets/ui-panel.png', {
+      frameWidth: UI_PANEL_FRAME,
+      frameHeight: UI_PANEL_FRAME,
+      margin: UI_PANEL_MARGIN,
+      spacing: UI_PANEL_SPACING,
+    });
   }
 
   create(): void {

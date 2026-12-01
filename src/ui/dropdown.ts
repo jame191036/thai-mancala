@@ -9,6 +9,7 @@
 import type Phaser from 'phaser';
 import { COLORS, CSS } from '../display/palette';
 import { TEXT_SIZE, addPixelText, type PixelText } from '../display/pixelText';
+import { addPanel, attachPanel, syncPanel } from '../display/uiPanel';
 import type { PadAction } from '../input/gamepad';
 
 export interface DropdownConfig<T> {
@@ -29,6 +30,7 @@ export class Dropdown<T> {
   readonly box: PixelText;
   private readonly arrow: Phaser.GameObjects.Graphics;
   private rows: PixelText[] = [];
+  private listBackdrop: Phaser.GameObjects.NineSlice | null = null;
   private blocker: Phaser.GameObjects.Rectangle | null = null;
   private highlight = 0;
 
@@ -39,11 +41,11 @@ export class Dropdown<T> {
     this.box = addPixelText(scene, cfg.x, cfg.y, '', {
       size: TEXT_SIZE,
       color: CSS.cream,
-      background: CSS.woodDark,
       padding: { x: 6, y: 0 },
       fixedWidth: cfg.width,
       align: 'left',
     }).setInteractive({ useHandCursor: true });
+    attachPanel(scene, this.box, 'normal');
     this.box.on('pointerdown', () => (this.isOpen ? this.close() : this.open()));
     this.arrow = scene.add.graphics();
     this.refresh();
@@ -74,20 +76,23 @@ export class Dropdown<T> {
     if (this.isOpen) return;
     const { x, y, width, values, labelOf } = this.cfg;
     const { width: w, height: h } = this.scene.scale;
-    this.blocker = this.scene.add.rectangle(0, 0, w, h, 0x000000, 0.001).setOrigin(0).setDepth(DEPTH - 1).setInteractive();
+    this.blocker = this.scene.add.rectangle(0, 0, w, h, 0x000000, 0.001).setOrigin(0).setDepth(DEPTH - 2).setInteractive();
     this.blocker.on('pointerdown', () => this.close());
+    const listH = values.length * DROPDOWN_ROW_H + 6;
+    const listCenterY = y + DROPDOWN_ROW_H / 2 + (values.length * DROPDOWN_ROW_H) / 2;
+    this.listBackdrop = addPanel(this.scene, x, listCenterY, width + 6, listH, 'panel').setDepth(DEPTH - 1);
     this.highlight = Math.max(0, values.indexOf(this.cfg.get()));
     this.rows = values.map((v, i) => {
       const row = addPixelText(this.scene, x, y + (i + 1) * DROPDOWN_ROW_H, labelOf(v), {
         size: TEXT_SIZE,
         color: CSS.cream,
-        background: CSS.pitShadow,
         padding: { x: 6, y: 0 },
         fixedWidth: width,
         align: 'left',
       })
         .setDepth(DEPTH)
         .setInteractive({ useHandCursor: true });
+      attachPanel(this.scene, row, 'normal');
       row.on('pointerover', () => this.setHighlight(i));
       row.on('pointerdown', () => this.choose(i));
       return row;
@@ -98,6 +103,8 @@ export class Dropdown<T> {
   close(): void {
     for (const r of this.rows) r.destroy();
     this.rows = [];
+    this.listBackdrop?.destroy();
+    this.listBackdrop = null;
     this.blocker?.destroy();
     this.blocker = null;
   }
@@ -130,7 +137,8 @@ export class Dropdown<T> {
   private paintRows(): void {
     this.rows.forEach((r, i) => {
       const on = i === this.highlight;
-      r.restyle({ color: on ? CSS.pitShadow : CSS.cream, background: on ? CSS.gold : CSS.pitShadow });
+      r.restyle({ color: on ? CSS.pitShadow : CSS.cream });
+      syncPanel(r, on ? 'active' : 'normal');
     });
   }
 }

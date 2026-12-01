@@ -2,9 +2,11 @@ import Phaser from 'phaser';
 import { COLORS, CSS } from '../display/palette';
 import { TEXT_SIZE, addPixelText, type PixelText } from '../display/pixelText';
 import { attachButtonIcon, type UiIcon } from '../display/uiIcons';
+import { addPanel, attachPanel, setPanelVisible } from '../display/uiPanel';
 import { onKeyDown } from '../input/keys';
 import { onPadAction, onPadDisconnected } from '../input/gamepad';
 import { SceneKeys, type PauseSceneData } from '../types/scenes';
+import { createFocusFrame, frameAround, paintButton } from '../ui/widgets';
 import type { GameScene } from './GameScene';
 
 export type PauseAction = 'resume' | 'restart' | 'resign' | 'menu';
@@ -30,6 +32,7 @@ export class PauseScene extends Phaser.Scene {
   /** Showing the "gamepad unplugged" notice (read by playtests). */
   padLost = false;
   private buttons: PixelText[] = [];
+  private focusFrame!: Phaser.GameObjects.NineSlice;
   private notice!: PixelText;
   private noticeIcon!: Phaser.GameObjects.Image;
 
@@ -41,34 +44,33 @@ export class PauseScene extends Phaser.Scene {
     this.focus = 0;
     const { width, height } = this.scale;
     this.add.rectangle(0, 0, width, height, COLORS.background, 0.75).setOrigin(0).setInteractive();
-    this.add
-      .rectangle(width / 2, 130, 224, 170, COLORS.woodDark)
-      .setStrokeStyle(2, COLORS.gold);
+    addPanel(this, width / 2, 130, 226, 172, 'panel');
     addPixelText(this, width / 2, 70, 'พักเกม', { size: 18, color: CSS.gold, bold: true });
 
     this.buttons = OPTIONS.map((opt, i) => {
       const b = addPixelText(this, PAUSE_LAYOUT.x, PAUSE_LAYOUT.firstY + i * PAUSE_LAYOUT.gapY, opt.label, {
         size: TEXT_SIZE,
         color: CSS.cream,
-        background: CSS.pitShadow,
         padding: { x: 8, y: 0 },
         padLeft: opt.icon ? 24 : undefined,
         fixedWidth: 192,
       }).setInteractive({ useHandCursor: true });
+      attachPanel(this, b, 'normal');
       if (opt.icon) attachButtonIcon(this, b, opt.icon);
       b.on('pointerover', () => this.setFocus(i));
       b.on('pointerdown', () => this.choose(opt.action));
       return b;
     });
+    this.focusFrame = createFocusFrame(this);
     this.refresh();
 
     this.notice = addPixelText(this, width / 2, 232, 'จอยหลุด: เชื่อมต่อจอยใหม่ หรือเล่นต่อด้วยเมาส์ / คีย์บอร์ด / การแตะ', {
       size: TEXT_SIZE,
       color: CSS.cream,
-      background: CSS.pitShadow,
-      padding: { x: 6, y: 3 },
+      padding: { x: 8, y: 3 },
       padLeft: 24,
     });
+    attachPanel(this, this.notice, 'panel');
     this.noticeIcon = attachButtonIcon(this, this.notice, 'gamepad');
     this.showPadLost(data.padLost === true);
     onPadDisconnected(this, () => this.showPadLost(true));
@@ -108,6 +110,7 @@ export class PauseScene extends Phaser.Scene {
   private showPadLost(on: boolean): void {
     this.padLost = on;
     this.notice.setVisible(on);
+    setPanelVisible(this.notice, on);
     this.noticeIcon.setVisible(on);
   }
 
@@ -117,9 +120,7 @@ export class PauseScene extends Phaser.Scene {
   }
 
   private refresh(): void {
-    this.buttons.forEach((b, i) => {
-      const on = i === this.focus;
-      b.restyle({ color: on ? CSS.pitShadow : CSS.cream, background: on ? CSS.gold : CSS.pitShadow });
-    });
+    this.buttons.forEach((b, i) => paintButton(b, i === this.focus));
+    frameAround(this.focusFrame, this.buttons[this.focus]);
   }
 }

@@ -33,7 +33,7 @@ export class StatsScene extends Phaser.Scene {
   /** "ล้างสถิติ" was pressed once: the next press clears. */
   confirmingClear = false;
   private buttons = new Map<StatsChoice, PixelText>();
-  private frame!: Phaser.GameObjects.Rectangle;
+  private frame!: Phaser.GameObjects.NineSlice;
   private cells: { text: PixelText; opponent: (typeof OPPONENTS)[number]; mode: GameMode; key: keyof Tally }[] = [];
   private total!: PixelText;
   private records: PixelText[] = [];

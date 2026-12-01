@@ -1,9 +1,10 @@
 import Phaser from 'phaser';
 import { FULL_GAME_ROUND_OPTIONS } from '../logic/rules';
 import type { GameMode, Ruleset } from '../logic/types';
-import { COLORS, CSS } from '../display/palette';
+import { CSS } from '../display/palette';
 import { TEXT_SIZE, addPixelText, type PixelText, type PixelTextStyle } from '../display/pixelText';
 import { attachButtonIcon, type UiIcon } from '../display/uiIcons';
+import { attachPanel } from '../display/uiPanel';
 import { onKeyDown } from '../input/keys';
 import { onPadAction, type PadAction } from '../input/gamepad';
 import { PromptBar, pGap, pPrompt, pText } from '../ui/promptBar';
@@ -36,7 +37,7 @@ import {
   type Opponent,
 } from '../types/scenes';
 import { Dropdown } from '../ui/dropdown';
-import { addBackground, addLogo } from '../ui/widgets';
+import { addBackground, addLogo, createFocusFrame, frameAround, paintButton } from '../ui/widgets';
 
 /** Positions (base px). Playtests click these, so keep them in sync with playtest/*.mjs. */
 export const MENU_LAYOUT = {
@@ -63,7 +64,7 @@ export const MENU_LAYOUT = {
 const PAGE_ICONS: readonly UiIcon[] = ['settings', 'stats', 'credits'];
 
 /** Small option buttons (choice rows and the bottom row). */
-const CHOICE_STYLE: PixelTextStyle = { size: TEXT_SIZE, color: CSS.cream, background: CSS.woodDark, padding: { x: 3, y: 0 } };
+const CHOICE_STYLE: PixelTextStyle = { size: TEXT_SIZE, color: CSS.cream, padding: { x: 3, y: 0 } };
 
 type RowId = 'continue' | 'opponent' | 'ruleset' | 'length' | 'speed' | 'start' | 'pages';
 
@@ -114,7 +115,7 @@ export class MainMenuScene extends Phaser.Scene {
 
   private rows: MenuRow[] = [];
   private summary!: PixelText;
-  private focusFrame!: Phaser.GameObjects.Rectangle;
+  private focusFrame!: Phaser.GameObjects.NineSlice;
 
   constructor() {
     super(SceneKeys.MainMenu);
@@ -153,13 +154,13 @@ export class MainMenuScene extends Phaser.Scene {
       const b = addPixelText(this, 470, L.continueY, `เล่นต่อ (${info})`, {
         size: TEXT_SIZE,
         color: CSS.pitShadow,
-        background: CSS.gold,
         padding: { x: 6, y: 0 },
         padLeft: 23,
       })
         .setOrigin(1, 0.5)
         .setInteractive({ useHandCursor: true })
         .once('pointerdown', resume);
+      attachPanel(this, b, 'active');
       attachButtonIcon(this, b, 'play');
       this.rows.push({ id: 'continue', items: [b], activate: resume });
       this.input.keyboard?.once('keydown-C', resume);
@@ -195,12 +196,12 @@ export class MainMenuScene extends Phaser.Scene {
       size: 16,
       color: CSS.pitShadow,
       bold: true,
-      background: CSS.gold,
       padding: { x: 8, y: 0 },
       fixedWidth: 160,
     })
       .setInteractive({ useHandCursor: true })
       .once('pointerdown', () => this.startChosen());
+    attachPanel(this, startBtn, 'active');
     this.rows.push({ id: 'start', items: [startBtn], activate: () => this.startChosen() });
 
     // ── Other screens ──
@@ -214,6 +215,7 @@ export class MainMenuScene extends Phaser.Scene {
       })
         .setInteractive({ useHandCursor: true })
         .once('pointerdown', () => openPage(i));
+      attachPanel(this, b, 'normal');
       attachButtonIcon(this, b, PAGE_ICONS[i]);
       return b;
     });
@@ -223,7 +225,7 @@ export class MainMenuScene extends Phaser.Scene {
       this.focusCol = Math.max(0, Math.min(MENU_PAGES.length - 1, data.fromPage));
     }
 
-    this.focusFrame = this.add.rectangle(0, 0, 10, 10).setStrokeStyle(2, COLORS.cream).setDepth(5);
+    this.focusFrame = createFocusFrame(this);
     this.refreshAll();
 
     new PromptBar(this, width / 2, L.hintY).bindInputMode((mode) => {
@@ -334,18 +336,14 @@ export class MainMenuScene extends Phaser.Scene {
       row.dropdown?.refresh();
       if (!row.selected) continue;
       const sel = row.selected();
-      row.items.forEach((b, i) => b.restyle({ color: i === sel ? CSS.pitShadow : CSS.cream, background: i === sel ? CSS.gold : CSS.woodDark }));
+      row.items.forEach((b, i) => paintButton(b, i === sel));
     }
     this.summary?.setText(RULESET_SUMMARY[this.ruleset]);
 
     // Frame the focused item: the chosen value in a choice row, else the focused button.
     const row = this.rows.find((r) => r.id === this.focusRow);
     const item = row ? row.items[row.selected ? row.selected() : this.focusCol] : undefined;
-    if (item && this.focusFrame) {
-      const b = item.getBounds();
-      this.focusFrame.setPosition(b.centerX, b.centerY).setSize(b.width + 4, b.height + 4);
-      this.focusFrame.setVisible(true);
-    }
+    if (this.focusFrame) frameAround(this.focusFrame, item);
   }
 
   private rowLabel(x: number, y: number, label: string): void {
@@ -388,6 +386,7 @@ export class MainMenuScene extends Phaser.Scene {
     this.rowLabel(xs[0] - buttonWidth / 2 - 6, y, label);
     const items = values.map((v, i) => {
       const b = addPixelText(this, xs[i], y, labelOf(v), { ...CHOICE_STYLE, fixedWidth: buttonWidth }).setInteractive({ useHandCursor: true });
+      attachPanel(this, b, 'normal');
       // A mouse pick does not move the keyboard/gamepad focus (Enter still starts the game).
       b.on('pointerdown', () => {
         onPick(v);

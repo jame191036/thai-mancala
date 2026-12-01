@@ -3,8 +3,9 @@ import { CSS, PLAYER_CSS } from '../display/palette';
 import { TEXT_SIZE, addPixelText, type PixelText } from '../display/pixelText';
 import { Portrait } from '../display/portrait';
 import { attachButtonIcon, type UiIcon } from '../display/uiIcons';
+import { attachPanel } from '../display/uiPanel';
 import { PromptBar, pGap, pPrompt, pText } from '../ui/promptBar';
-import { addBackground } from '../ui/widgets';
+import { addBackground, createFocusFrame, frameAround, paintButton } from '../ui/widgets';
 import { onKeyDown } from '../input/keys';
 import { onPadAction } from '../input/gamepad';
 import { REDUCED_MOTION, loadFlag } from '../settings';
@@ -37,6 +38,7 @@ export class GameOverScene extends Phaser.Scene {
   /** The AI's face and last words (none between two people; read by playtests). */
   portrait: Portrait | null = null;
   private buttons = new Map<GameOverChoice, PixelText>();
+  private focusFrame!: Phaser.GameObjects.NineSlice;
   private leaving = false;
 
   constructor() {
@@ -76,6 +78,7 @@ export class GameOverScene extends Phaser.Scene {
 
     this.button('rematch', GAME_OVER_LAYOUT.rematchX, 'เล่นอีกครั้ง', 'restart');
     this.button('menu', GAME_OVER_LAYOUT.menuX, 'เมนู', 'back');
+    this.focusFrame = createFocusFrame(this);
     this.refresh();
     new PromptBar(this, width / 2, 250).bindInputMode((mode) => {
       if (mode === 'gamepad') {
@@ -137,10 +140,10 @@ export class GameOverScene extends Phaser.Scene {
       size: 14,
       color: CSS.cream,
       bold: true,
-      background: CSS.woodDark,
       padding: { x: 10, y: 1 },
       padLeft: 24,
     }).setInteractive({ useHandCursor: true });
+    attachPanel(this, b, 'normal');
     attachButtonIcon(this, b, icon);
     b.on('pointerover', () => this.setFocus(choice));
     b.on('pointerdown', () => this.choose(choice));
@@ -153,10 +156,8 @@ export class GameOverScene extends Phaser.Scene {
   }
 
   private refresh(): void {
-    for (const [choice, b] of this.buttons) {
-      const on = choice === this.focus;
-      b.restyle({ color: on ? CSS.pitShadow : CSS.cream, background: on ? CSS.gold : CSS.woodDark });
-    }
+    for (const [choice, b] of this.buttons) paintButton(b, choice === this.focus);
+    frameAround(this.focusFrame, this.buttons.get(this.focus));
   }
 }
 

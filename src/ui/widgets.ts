@@ -4,9 +4,10 @@
  * the screens only need re-skinning, not rewriting. All text is PixelText (GDD §10).
  */
 import type Phaser from 'phaser';
-import { COLORS, CSS } from '../display/palette';
+import { CSS } from '../display/palette';
 import { TEXT_SIZE, addPixelText, type PixelText } from '../display/pixelText';
 import { attachButtonIcon, type UiIcon } from '../display/uiIcons';
+import { addPanel, attachPanel, syncPanel } from '../display/uiPanel';
 
 export { TEXT_SIZE };
 
@@ -38,32 +39,33 @@ export function addButton(scene: Phaser.Scene, x: number, y: number, label: stri
     size: opts.size ?? TEXT_SIZE,
     color: CSS.cream,
     bold: true,
-    background: CSS.woodDark,
     padding: { x: 6, y: 0 },
     padLeft: opts.icon ? 23 : undefined,
     fixedWidth: opts.width,
   }).setInteractive({ useHandCursor: true });
+  attachPanel(scene, b, 'normal');
   if (opts.icon) attachButtonIcon(scene, b, opts.icon);
   if (opts.onClick) b.on('pointerdown', opts.onClick);
   if (opts.onHover) b.on('pointerover', opts.onHover);
   return b;
 }
 
-/** `on` = the chosen value / highlighted button (gold); otherwise dark wood. */
+/** `on` = the chosen value / highlighted button (gold plaque); otherwise dark wood plaque. */
 export function paintButton(b: PixelText, on: boolean): void {
-  b.restyle({ color: on ? CSS.pitShadow : CSS.cream, background: on ? CSS.gold : CSS.woodDark });
+  b.restyle({ color: on ? CSS.pitShadow : CSS.cream });
+  syncPanel(b, on ? 'active' : 'normal');
 }
 
-/** The cream frame that shows where keyboard / gamepad focus is. */
-export function createFocusFrame(scene: Phaser.Scene): Phaser.GameObjects.Rectangle {
-  return scene.add.rectangle(0, 0, 10, 10).setStrokeStyle(2, COLORS.cream).setDepth(5);
+/** The chamfered cream 9-slice frame that shows where keyboard / gamepad focus is. */
+export function createFocusFrame(scene: Phaser.Scene): Phaser.GameObjects.NineSlice {
+  return addPanel(scene, 0, 0, 24, 24, 'focus').setDepth(5).setVisible(false);
 }
 
-export function frameAround(frame: Phaser.GameObjects.Rectangle, target: PixelText | undefined): void {
+export function frameAround(frame: Phaser.GameObjects.NineSlice, target: PixelText | undefined): void {
   if (!target) {
     frame.setVisible(false);
     return;
   }
   const b = target.getBounds();
-  frame.setPosition(b.centerX, b.centerY).setSize(b.width + 4, b.height + 4).setVisible(true);
+  frame.setPosition(Math.round(b.centerX), Math.round(b.centerY)).setSize(Math.round(b.width + 4), Math.round(b.height + 4)).setVisible(true);
 }

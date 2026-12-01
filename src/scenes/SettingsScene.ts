@@ -57,7 +57,7 @@ export class SettingsScene extends Phaser.Scene {
   focus = 0;
   private rows: SettingRow[] = [];
   private back!: PixelText;
-  private frame!: Phaser.GameObjects.Rectangle;
+  private frame!: Phaser.GameObjects.NineSlice;
   private help!: PixelText;
 
   constructor() {
