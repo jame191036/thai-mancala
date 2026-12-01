@@ -7,6 +7,7 @@
  * swap A and B compared with Xbox ones: bottom = confirm, right = cancel, top = speed.
  */
 import type Phaser from 'phaser';
+import { setInputMode } from './inputMode';
 
 export type PadAction = 'up' | 'down' | 'left' | 'right' | 'confirm' | 'cancel' | 'speed' | 'pause';
 
@@ -53,6 +54,7 @@ export function onPadAction(scene: Phaser.Scene, handler: (action: PadAction, pa
   const ready = () => performance.now() >= readyAt;
 
   plugin.on('down', (pad: Phaser.Input.Gamepad.Gamepad, button: Phaser.Input.Gamepad.Button) => {
+    setInputMode(scene, 'gamepad');
     if (!ready()) return;
     const action = BUTTON_ACTION[button.index];
     if (action) handler(action, padSlot(pad.index));
@@ -70,9 +72,11 @@ export function onPadAction(scene: Phaser.Scene, handler: (action: PadAction, pa
         held.delete(pad.index);
       } else if (!state || state.dir !== dir) {
         held.set(pad.index, { dir, next: now + STICK_FIRST_REPEAT_MS });
+        setInputMode(scene, 'gamepad');
         if (ready()) handler(dir, padSlot(pad.index));
       } else if (now >= state.next) {
         state.next = now + STICK_REPEAT_MS;
+        setInputMode(scene, 'gamepad');
         if (ready()) handler(dir, padSlot(pad.index));
       }
     }

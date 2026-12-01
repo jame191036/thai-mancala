@@ -37,6 +37,8 @@ export interface PixelTextStyle {
   background?: string;
   /** Space between the letters and the edge of the box, in base pixels. */
   padding?: { x: number; y: number };
+  /** Override left padding (e.g. room for a 16×16 icon inside a button). */
+  padLeft?: number;
   /** Box at least this wide; the letters are placed by `align` (default centre). */
   fixedWidth?: number;
   align?: 'left' | 'center' | 'right';
@@ -139,9 +141,10 @@ function renderLetters(text: string, style: PixelTextStyle): HTMLCanvasElement {
 export function renderPixelTextCanvas(text: string, style: PixelTextStyle): HTMLCanvasElement {
   const letters = renderLetters(text, style);
   const padX = style.padding?.x ?? 0;
+  const padLeft = style.padLeft ?? padX;
   const padY = style.padding?.y ?? 0;
   const canvas = document.createElement('canvas');
-  canvas.width = Math.max(style.fixedWidth ?? 0, letters.width + padX * 2);
+  canvas.width = Math.max(style.fixedWidth ?? 0, letters.width + padLeft + padX);
   canvas.height = letters.height + padY * 2;
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('pixelText: no 2D canvas');
@@ -151,7 +154,8 @@ export function renderPixelTextCanvas(text: string, style: PixelTextStyle): HTML
     ctx.fillRect(0, 0, canvas.width, canvas.height);
   }
   const align = style.align ?? 'center';
-  const x = align === 'left' ? padX : align === 'right' ? canvas.width - padX - letters.width : Math.floor((canvas.width - letters.width) / 2);
+  const inner = canvas.width - padLeft - padX;
+  const x = align === 'left' ? padLeft : align === 'right' ? canvas.width - padX - letters.width : padLeft + Math.floor((inner - letters.width) / 2);
   ctx.drawImage(letters, x, padY);
   return canvas;
 }
@@ -166,6 +170,7 @@ function styleKey(style: PixelTextStyle): string {
     style.outline ?? '',
     style.background ?? '',
     p ? `${p.x},${p.y}` : '',
+    style.padLeft ?? '',
     style.fixedWidth ?? '',
     style.align ?? '',
   ].join('|');

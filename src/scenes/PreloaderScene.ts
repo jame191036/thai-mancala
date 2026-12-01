@@ -4,6 +4,7 @@ import { LID_FRAME, LID_TEXTURE } from '../display/deadLids';
 import { FACES_TEXTURE, FACE_FRAME } from '../display/portrait';
 import { HAND_FRAME, HAND_TEXTURE } from '../display/sowingHand';
 import { TITLE_BOARD_TEXTURE, TITLE_SEEDS_TEXTURE, TITLE_SEED_FRAME } from '../display/titleDemo';
+import { UI_ICONS_TEXTURE, UI_ICON_FRAME, UI_PROMPTS_TEXTURE, UI_PROMPT_FRAME } from '../display/uiIcons';
 import { SceneKeys } from '../types/scenes';
 
 /** Loads every asset with a progress bar (and the game font), then shows the title screen. */
@@ -34,6 +35,8 @@ export class PreloaderScene extends Phaser.Scene {
     this.load.spritesheet(LID_TEXTURE, 'assets/lid.png', { frameWidth: LID_FRAME, frameHeight: LID_FRAME });
     this.load.spritesheet(FACES_TEXTURE, 'assets/faces.png', { frameWidth: FACE_FRAME.width, frameHeight: FACE_FRAME.height });
     this.load.spritesheet(HAND_TEXTURE, 'assets/hand.png', { frameWidth: HAND_FRAME.width, frameHeight: HAND_FRAME.height });
+    this.load.spritesheet(UI_ICONS_TEXTURE, 'assets/ui-icons.png', { frameWidth: UI_ICON_FRAME, frameHeight: UI_ICON_FRAME });
+    this.load.spritesheet(UI_PROMPTS_TEXTURE, 'assets/ui-prompts.png', { frameWidth: UI_PROMPT_FRAME, frameHeight: UI_PROMPT_FRAME });
   }
 
   create(): void {

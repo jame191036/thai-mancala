@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { COLORS, CSS } from '../display/palette';
 import { TEXT_SIZE, addPixelText, type PixelText } from '../display/pixelText';
+import { attachButtonIcon, type UiIcon } from '../display/uiIcons';
 import { onKeyDown } from '../input/keys';
 import { onPadAction, onPadDisconnected } from '../input/gamepad';
 import { SceneKeys, type PauseSceneData } from '../types/scenes';
@@ -8,11 +9,11 @@ import type { GameScene } from './GameScene';
 
 export type PauseAction = 'resume' | 'restart' | 'resign' | 'menu';
 
-const OPTIONS: readonly { action: PauseAction; label: string }[] = [
-  { action: 'resume', label: 'เล่นต่อ' },
-  { action: 'restart', label: 'เริ่มใหม่' },
+const OPTIONS: readonly { action: PauseAction; label: string; icon?: UiIcon }[] = [
+  { action: 'resume', label: 'เล่นต่อ', icon: 'play' },
+  { action: 'restart', label: 'เริ่มใหม่', icon: 'restart' },
   { action: 'resign', label: 'ยอมแพ้' },
-  { action: 'menu', label: 'กลับเมนู (บันทึกเกมไว้)' },
+  { action: 'menu', label: 'กลับเมนู (บันทึกเกมไว้)', icon: 'back' },
 ];
 
 /** Button centres (base px), for playtests. */
@@ -30,6 +31,7 @@ export class PauseScene extends Phaser.Scene {
   padLost = false;
   private buttons: PixelText[] = [];
   private notice!: PixelText;
+  private noticeIcon!: Phaser.GameObjects.Image;
 
   constructor() {
     super(SceneKeys.Pause);
@@ -40,7 +42,7 @@ export class PauseScene extends Phaser.Scene {
     const { width, height } = this.scale;
     this.add.rectangle(0, 0, width, height, COLORS.background, 0.75).setOrigin(0).setInteractive();
     this.add
-      .rectangle(width / 2, 130, 220, 170, COLORS.woodDark)
+      .rectangle(width / 2, 130, 224, 170, COLORS.woodDark)
       .setStrokeStyle(2, COLORS.gold);
     addPixelText(this, width / 2, 70, 'พักเกม', { size: 18, color: CSS.gold, bold: true });
 
@@ -50,8 +52,10 @@ export class PauseScene extends Phaser.Scene {
         color: CSS.cream,
         background: CSS.pitShadow,
         padding: { x: 8, y: 0 },
-        fixedWidth: 180,
+        padLeft: opt.icon ? 24 : undefined,
+        fixedWidth: 192,
       }).setInteractive({ useHandCursor: true });
+      if (opt.icon) attachButtonIcon(this, b, opt.icon);
       b.on('pointerover', () => this.setFocus(i));
       b.on('pointerdown', () => this.choose(opt.action));
       return b;
@@ -63,7 +67,9 @@ export class PauseScene extends Phaser.Scene {
       color: CSS.cream,
       background: CSS.pitShadow,
       padding: { x: 6, y: 3 },
+      padLeft: 24,
     });
+    this.noticeIcon = attachButtonIcon(this, this.notice, 'gamepad');
     this.showPadLost(data.padLost === true);
     onPadDisconnected(this, () => this.showPadLost(true));
 
@@ -102,6 +108,7 @@ export class PauseScene extends Phaser.Scene {
   private showPadLost(on: boolean): void {
     this.padLost = on;
     this.notice.setVisible(on);
+    this.noticeIcon.setVisible(on);
   }
 
   private setFocus(i: number): void {

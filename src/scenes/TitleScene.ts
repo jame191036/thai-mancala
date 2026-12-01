@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { CSS } from '../display/palette';
 import { TitleDemo } from '../display/titleDemo';
+import { setInputMode } from '../input/inputMode';
 import { REDUCED_MOTION, loadFlag } from '../settings';
 import { SceneKeys } from '../types/scenes';
 import { TEXT_SIZE, addBackground, addLogo, addText } from '../ui/widgets';
@@ -35,10 +36,22 @@ export class TitleScene extends Phaser.Scene {
 
     // Any pointer, key or gamepad button. A pad that only now becomes visible to the
     // browser reports "connected" rather than a button press, so that counts too.
-    this.input.once('pointerdown', () => this.start());
-    this.input.keyboard?.once('keydown', () => this.start());
-    this.input.gamepad?.once('down', () => this.start());
-    this.input.gamepad?.once('connected', () => this.start());
+    this.input.once('pointerdown', (p: Phaser.Input.Pointer) => {
+      setInputMode(this, p.wasTouch ? 'touch' : 'mouse');
+      this.start();
+    });
+    this.input.keyboard?.once('keydown', () => {
+      setInputMode(this, 'keyboard');
+      this.start();
+    });
+    this.input.gamepad?.once('down', () => {
+      setInputMode(this, 'gamepad');
+      this.start();
+    });
+    this.input.gamepad?.once('connected', () => {
+      setInputMode(this, 'gamepad');
+      this.start();
+    });
   }
 
   /** Go to the main menu (also called by playtests). */

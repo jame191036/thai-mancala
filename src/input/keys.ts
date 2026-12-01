@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import { setInputMode } from './inputMode';
 
 /**
  * `keyboard.on('keydown-KEY')` that acts on each DOM key event exactly once.
@@ -15,6 +16,7 @@ export function onKeyDown(scene: Phaser.Scene, key: string, action: () => void):
   scene.input.keyboard?.on(`keydown-${key}`, (event: KeyboardEvent) => {
     if (seen.has(event)) return;
     seen.add(event);
+    setInputMode(scene, 'keyboard');
     action();
   });
 }

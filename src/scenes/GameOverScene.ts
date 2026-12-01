@@ -2,6 +2,8 @@ import Phaser from 'phaser';
 import { CSS, PLAYER_CSS } from '../display/palette';
 import { TEXT_SIZE, addPixelText, type PixelText } from '../display/pixelText';
 import { Portrait } from '../display/portrait';
+import { attachButtonIcon, type UiIcon } from '../display/uiIcons';
+import { PromptBar, pGap, pPrompt, pText } from '../ui/promptBar';
 import { addBackground } from '../ui/widgets';
 import { onKeyDown } from '../input/keys';
 import { onPadAction } from '../input/gamepad';
@@ -72,10 +74,29 @@ export class GameOverScene extends Phaser.Scene {
       text(183, `หว่านต่อยาวสุด   ${names[0]}: ${r.maxRelay[0]} ทอด  ·  ${names[1]}: ${r.maxRelay[1]} ทอด`, TEXT_SIZE, CSS.cream, false);
     }
 
-    this.button('rematch', GAME_OVER_LAYOUT.rematchX, 'เล่นอีกครั้ง');
-    this.button('menu', GAME_OVER_LAYOUT.menuX, 'เมนู');
+    this.button('rematch', GAME_OVER_LAYOUT.rematchX, 'เล่นอีกครั้ง', 'restart');
+    this.button('menu', GAME_OVER_LAYOUT.menuX, 'เมนู', 'back');
     this.refresh();
-    text(250, '← → เลือก  ·  Enter / จอย A ตกลง  ·  Esc / จอย B = เมนู', TEXT_SIZE, CSS.dim, false);
+    new PromptBar(this, width / 2, 250).bindInputMode((mode) => {
+      if (mode === 'gamepad') {
+        return [pPrompt('padDpadLR'), pText('เลือก'), pGap(), pPrompt('padSouth'), pText('ตกลง'), pGap(), pPrompt('padEast'), pText('เมนู')];
+      }
+      if (mode === 'keyboard') {
+        return [
+          pPrompt('keyLeft'),
+          pPrompt('keyRight'),
+          pText('เลือก'),
+          pGap(),
+          pPrompt('keyEnter'),
+          pText('ตกลง'),
+          pGap(),
+          pPrompt('keyEsc'),
+          pText('เมนู'),
+        ];
+      }
+      if (mode === 'touch') return [pPrompt('touchTap'), pText('แตะเลือกด้านบน')];
+      return [pPrompt('mouseClick'), pText('คลิกเลือกด้านบน')];
+    });
 
     const move = (dir: -1 | 1) => {
       const i = CHOICES.indexOf(this.focus);
@@ -111,14 +132,16 @@ export class GameOverScene extends Phaser.Scene {
     }
   }
 
-  private button(choice: GameOverChoice, x: number, label: string): void {
+  private button(choice: GameOverChoice, x: number, label: string, icon: UiIcon): void {
     const b = addPixelText(this, x, GAME_OVER_LAYOUT.y, label, {
       size: 14,
       color: CSS.cream,
       bold: true,
       background: CSS.woodDark,
-      padding: { x: 12, y: 1 },
+      padding: { x: 10, y: 1 },
+      padLeft: 24,
     }).setInteractive({ useHandCursor: true });
+    attachButtonIcon(this, b, icon);
     b.on('pointerover', () => this.setFocus(choice));
     b.on('pointerdown', () => this.choose(choice));
     this.buttons.set(choice, b);

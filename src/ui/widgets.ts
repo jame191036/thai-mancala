@@ -6,6 +6,7 @@
 import type Phaser from 'phaser';
 import { COLORS, CSS } from '../display/palette';
 import { TEXT_SIZE, addPixelText, type PixelText } from '../display/pixelText';
+import { attachButtonIcon, type UiIcon } from '../display/uiIcons';
 
 export { TEXT_SIZE };
 
@@ -27,6 +28,7 @@ export function addLogo(scene: Phaser.Scene, key: 'logo' | 'logo-small', y: numb
 export interface ButtonOptions {
   width?: number;
   size?: number;
+  icon?: UiIcon;
   onClick?: () => void;
   onHover?: () => void;
 }
@@ -38,8 +40,10 @@ export function addButton(scene: Phaser.Scene, x: number, y: number, label: stri
     bold: true,
     background: CSS.woodDark,
     padding: { x: 6, y: 0 },
+    padLeft: opts.icon ? 23 : undefined,
     fixedWidth: opts.width,
   }).setInteractive({ useHandCursor: true });
+  if (opts.icon) attachButtonIcon(scene, b, opts.icon);
   if (opts.onClick) b.on('pointerdown', opts.onClick);
   if (opts.onHover) b.on('pointerover', opts.onHover);
   return b;

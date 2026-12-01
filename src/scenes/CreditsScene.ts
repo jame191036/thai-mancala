@@ -3,6 +3,7 @@ import { CSS } from '../display/palette';
 import { onKeyDown } from '../input/keys';
 import { onPadAction } from '../input/gamepad';
 import { SceneKeys, type MainMenuData } from '../types/scenes';
+import { PromptBar, pPrompt, pText } from '../ui/promptBar';
 import { TEXT_SIZE, addBackground, addButton, addText, createFocusFrame, frameAround, paintButton } from '../ui/widgets';
 
 /** "กลับ" button centre (base px), for playtests. */
@@ -36,10 +37,15 @@ export class CreditsScene extends Phaser.Scene {
     line(184, 'งานภาพ: กระดานและลูกแก้ววาดขึ้นใหม่สำหรับเกมนี้ · เสียง: ยังไม่มี', CSS.dim);
     line(210, 'ไม่ได้ลอกลายหรือภาพจากงานที่มีลิขสิทธิ์', CSS.dim);
 
-    const back = addButton(this, width / 2, CREDITS_LAYOUT.backY, 'กลับ', { width: 90, onClick: () => this.leave() });
+    const back = addButton(this, width / 2, CREDITS_LAYOUT.backY, 'กลับ', { width: 90, icon: 'back', onClick: () => this.leave() });
     paintButton(back, true);
     frameAround(createFocusFrame(this), back);
-    line(257, 'Enter / Esc / จอย A หรือ B กลับ', CSS.dim);
+    new PromptBar(this, width / 2, 257).bindInputMode((mode) => {
+      if (mode === 'gamepad') return [pPrompt('padSouth'), pPrompt('padEast'), pText('กลับ')];
+      if (mode === 'keyboard') return [pPrompt('keyEnter'), pPrompt('keyEsc'), pText('กลับ')];
+      if (mode === 'touch') return [pPrompt('touchTap'), pText('แตะปุ่มกลับ')];
+      return [pPrompt('mouseClick'), pText('คลิกปุ่มกลับ')];
+    });
 
     onKeyDown(this, 'ENTER', () => this.leave());
     onKeyDown(this, 'SPACE', () => this.leave());

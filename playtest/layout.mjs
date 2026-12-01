@@ -33,19 +33,33 @@ const INSTALL = `
   window.__layout = (key) => {
     const items = [];
     for (const o of game.scene.getScene(key).children.list) {
-      const logo = /^logo/.test(o.texture?.key ?? '');
-      if ((!logo && (typeof o.text !== 'string' || o.text === '')) || !o.visible || o.alpha === 0) continue;
-      const i = inkOf(o.texture);
-      let l = i.l - o.originX * o.width, r = i.r - o.originX * o.width;
-      let t = i.t - o.originY * o.height, b = i.b - o.originY * o.height;
+      const texKey = o.texture?.key ?? '';
+      const logo = /^logo/.test(texKey);
+      const uiSprite = texKey === 'ui-icons' || texKey === 'ui-prompts';
+      if ((!logo && !uiSprite && (typeof o.text !== 'string' || o.text === '')) || !o.visible || o.alpha === 0) continue;
+      let l, r, t, b;
+      if (uiSprite) {
+        l = -o.originX * o.width; r = l + o.width;
+        t = -o.originY * o.height; b = t + o.height;
+      } else {
+        const i = inkOf(o.texture);
+        l = i.l - o.originX * o.width; r = i.r - o.originX * o.width;
+        t = i.t - o.originY * o.height; b = i.b - o.originY * o.height;
+      }
       if (Math.abs(o.rotation) > 1) [l, r, t, b] = [-r, -l, -b, -t]; // upside down
-      items.push({ s: logo ? o.texture.key : o.text, l: o.x + l, r: o.x + r, t: o.y + t, b: o.y + b });
+      items.push({
+        ref: o,
+        inButton: o.getData?.('inButton') ?? null,
+        s: logo || uiSprite ? texKey + ':' + (o.frame?.name ?? 0) : o.text,
+        l: o.x + l, r: o.x + r, t: o.y + t, b: o.y + b,
+      });
     }
     const bad = [];
     const box = (a) => a.s.slice(0, 24) + ' [' + [a.l, a.t, a.r, a.b].map((v) => Math.round(v)).join(',') + ']';
     items.forEach((a, n) => {
       if (a.l < EDGE || a.t < EDGE || a.r > 480 - EDGE || a.b > 270 - EDGE) bad.push('off screen: ' + box(a));
       for (const c of items.slice(n + 1)) {
+        if (a.inButton === c.ref || c.inButton === a.ref) continue;
         if (a.l < c.r + SLACK && c.l < a.r + SLACK && a.t < c.b + SLACK && c.t < a.b + SLACK) bad.push('touching: ' + box(a) + ' + ' + box(c));
       }
     });
@@ -78,7 +92,8 @@ const result = (reason, ruleset, opponent, winner) => ({
 // One game screen: two digits in every slot, then every long banner and message.
 const GS = `scene('GameScene')`;
 const BANNERS = (a, b) => ['เล่นต่อจากที่บันทึกไว้', `${a} เริ่มก่อน`, `${b} ได้เดินอีกตา!`, `หลุมฝั่ง${b}หมด: จบรอบ`, `${b} ไม่มีเม็ด ข้ามตา`, 'จบรอบ 7   88 : 10', `รอบที่ 7/7: ${b} เริ่ม`, 'หว่านต่อ 88 เม็ด'];
-const MESSAGES = (a, b) => [`ตาของ${a}: เลือกหลุมฝั่งตัวเองที่มีเม็ด`, `${b} กำลังหว่าน · แตะ/คลิกที่ใดก็ได้เพื่อข้าม`, 'แตะหลุมเดิมอีกครั้ง หรือกด Enter เพื่อหว่าน', `รอ ${b} เดิน`];
+const MESSAGES = (a, b) => [`เลือกได้เฉพาะหลุมฝั่งตัวเองที่มีเม็ด`, `รอ ${b} เดิน`, 'จบเกม'];
+const INPUT_MODES = ['mouse', 'touch', 'keyboard', 'gamepad'];
 const gameScreen = (what, { style, opponent, ruleset, facing = false, first = 0 }) => {
   const [a, b] = opponent === 'human' ? ['ผู้เล่น 1', 'ผู้เล่น 2'] : ['คุณ', { easy: 'น้องแก้ว', medium: 'ลุงเคี่ยม', hard: 'ยายขุม' }[opponent]];
   return [
@@ -87,7 +102,7 @@ const gameScreen = (what, { style, opponent, ruleset, facing = false, first = 0 
     { name: `${what}: board style`, action: 'expect', expect: { expression: `[${GS}.boardStyle, ${GS}.facing]`, equals: [style, facing] } },
     check(`game, ${what}`),
     {
-      name: `game, ${what}: two digits everywhere, every banner and message`,
+      name: `game, ${what}: two digits everywhere, every banner, message and input mode`,
       action: 'expect',
       expect: {
         expression: `(() => { const s = ${GS}; s.slots.forEach((o) => o.label.setText('88')); s.tweens.killTweensOf(s.banner); s.banner.setAlpha(1);
@@ -95,7 +110,19 @@ const gameScreen = (what, { style, opponent, ruleset, facing = false, first = 0 
           for (const e of s.portrait ? ['capture', 'captured', 'extraTurn'] : []) { s.portrait.say(e); s.portrait.settle(); const r = __layout('GameScene'); if (r !== 'ok') bad.push(e, r); }
           if (s.portrait) { s.portrait.say('extraTurn'); s.portrait.settle(); }
           for (const t of ${JSON.stringify(BANNERS(a, b))}) { s.banner.setText(t); const r = __layout('GameScene'); if (r !== 'ok') bad.push(t, r); }
-          for (const t of ${JSON.stringify(MESSAGES(a, b))}) { s.messageLabel.setText(t); const r = __layout('GameScene'); if (r !== 'ok') bad.push(t, r); }
+          for (const m of ${JSON.stringify(INPUT_MODES)}) {
+            game.registry.set('inputMode', m);
+            s.messageOverride = null; s.selectedPit = null; s.busy = false; s.refreshMessage();
+            let r = __layout('GameScene'); if (r !== 'ok') bad.push(m + ':turn', r);
+            s.selectedPit = 0; s.refreshMessage();
+            r = __layout('GameScene'); if (r !== 'ok') bad.push(m + ':selected', r);
+            s.selectedPit = null; s.busy = true; s.sowingPlayer = 1; s.refreshMessage();
+            r = __layout('GameScene'); if (r !== 'ok') bad.push(m + ':sowing', r);
+            s.busy = false; s.sowingPlayer = null;
+          }
+          for (const t of ${JSON.stringify(MESSAGES(a, b))}) { s.setPlainMessage(t); const r = __layout('GameScene'); if (r !== 'ok') bad.push(t, r); }
+          game.registry.set('inputMode', 'keyboard');
+          s.messageOverride = null; s.refreshMessage();
           return bad.length ? bad : 'ok'; })()`,
         equals: 'ok',
       },
@@ -113,7 +140,8 @@ export default [
   background('bg-yard'),
   { name: 'the logo is on the title screen, on whole pixels', action: 'expect', expect: { expression: `scene('TitleScene').children.list.filter((o) => o.texture?.key === 'logo').map((o) => [o.x, o.y, o.width, o.height])`, equals: [[131, 26, 219, 64]] } },
   ...go('MainMenuScene'),
-  check('menu, traditional rules'),
+  ...INPUT_MODES.flatMap((m) => [run(`game.registry.set('inputMode', '${m}');`), check(`menu, traditional rules, ${m}`)]),
+  run(`game.registry.set('inputMode', 'keyboard');`),
   background('bg-yard'),
   { name: 'the small logo is on the menu, on whole pixels', action: 'expect', expect: { expression: `scene('MainMenuScene').children.list.filter((o) => o.texture?.key === 'logo-small').map((o) => [o.x, o.y, o.width, o.height])`, equals: [[173, 0, 135, 42]] } },
   run(`scene('MainMenuScene').ruleset = 'video'; scene('MainMenuScene').mode = 'full'; scene('MainMenuScene').rounds = 7; scene('MainMenuScene').refreshAll();`),
@@ -123,13 +151,16 @@ export default [
   // ── Settings: the help line of every row ──
   ...go('SettingsScene'),
   ...[0, 1, 2, 3, 4, 5].flatMap((i) => [run(`scene('SettingsScene').setFocus(${i});`), check(`settings, focus ${i}`)]),
+  ...INPUT_MODES.flatMap((m) => [run(`game.registry.set('inputMode', '${m}');`), check(`settings, ${m}`)]),
+  run(`game.registry.set('inputMode', 'keyboard');`),
   background('bg-night'),
   run(`scene('SettingsScene').setFocus(3);`),
   shot('settings'),
 
   // ── Stats: empty, with big numbers, and asking to clear ──
   ...go('StatsScene'),
-  check('stats, empty'),
+  ...INPUT_MODES.flatMap((m) => [run(`game.registry.set('inputMode', '${m}');`), check(`stats, ${m}`)]),
+  run(`game.registry.set('inputMode', 'keyboard');`),
   background('bg-night'),
   run(`const s = scene('StatsScene'); for (const m of Object.values(s.stats.results)) for (const t of Object.values(m)) t.p1 = t.p2 = t.draw = 888; s.stats.bestCapture = 88; s.stats.longestRelay = 88; s.stats.biggestWin = 88; s.fill();`),
   check('stats, big numbers'),
@@ -138,7 +169,8 @@ export default [
   shot('stats'),
 
   ...go('CreditsScene'),
-  check('credits'),
+  ...INPUT_MODES.flatMap((m) => [run(`game.registry.set('inputMode', '${m}');`), check(`credits, ${m}`)]),
+  run(`game.registry.set('inputMode', 'keyboard');`),
   background('bg-night'),
   shot('credits'),
 

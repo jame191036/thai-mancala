@@ -6,6 +6,7 @@ import { onPadAction } from '../input/gamepad';
 import type { GameMode } from '../logic/types';
 import { GAME_MODES, clearStats, loadStats, totalGames, type PlayerStats, type Tally } from '../stats';
 import { OPPONENTS, OPPONENT_LABEL, SceneKeys, type MainMenuData } from '../types/scenes';
+import { PromptBar, pGap, pPrompt, pText } from '../ui/promptBar';
 import { TEXT_SIZE, addBackground, addButton, addText, createFocusFrame, frameAround, paintButton } from '../ui/widgets';
 
 export type StatsChoice = 'back' | 'clear';
@@ -70,9 +71,28 @@ export class StatsScene extends Phaser.Scene {
     addText(this, width / 2, 212, 'สถิติพิเศษนับเฉพาะคน ไม่นับ AI · ยอมแพ้นับเป็นแพ้', TEXT_SIZE, CSS.dim, false);
     this.fill();
 
-    this.buttons.set('back', addButton(this, STATS_LAYOUT.backX, STATS_LAYOUT.y, 'กลับ', { width: 70, onClick: () => this.choose('back'), onHover: () => this.setFocus('back') }));
+    this.buttons.set('back', addButton(this, STATS_LAYOUT.backX, STATS_LAYOUT.y, 'กลับ', { width: 76, icon: 'back', onClick: () => this.choose('back'), onHover: () => this.setFocus('back') }));
     this.buttons.set('clear', addButton(this, STATS_LAYOUT.clearX, STATS_LAYOUT.y, 'ล้างสถิติ', { width: 110, onClick: () => this.choose('clear'), onHover: () => this.setFocus('clear') }));
-    addText(this, width / 2, 258, '← → เลือก · Enter / จอย A ตกลง · Esc / จอย B กลับ', TEXT_SIZE, CSS.dim, false);
+    new PromptBar(this, width / 2, 258).bindInputMode((mode) => {
+      if (mode === 'gamepad') {
+        return [pPrompt('padDpadLR'), pText('เลือก'), pGap(), pPrompt('padSouth'), pText('ตกลง'), pGap(), pPrompt('padEast'), pText('กลับ')];
+      }
+      if (mode === 'keyboard') {
+        return [
+          pPrompt('keyLeft'),
+          pPrompt('keyRight'),
+          pText('เลือก'),
+          pGap(),
+          pPrompt('keyEnter'),
+          pText('ตกลง'),
+          pGap(),
+          pPrompt('keyEsc'),
+          pText('กลับ'),
+        ];
+      }
+      if (mode === 'touch') return [pPrompt('touchTap'), pText('แตะปุ่มด้านบน')];
+      return [pPrompt('mouseClick'), pText('คลิกปุ่มด้านบน')];
+    });
     this.frame = createFocusFrame(this);
     this.refresh();
 

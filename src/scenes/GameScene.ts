@@ -11,6 +11,15 @@ import { FLYING_FRAME, SEEDS_TEXTURE, SEED_ORIGIN, SeedPiles } from '../display/
 import { COLORS, CSS, PLAYER_COLOR, PLAYER_CSS } from '../display/palette';
 import { TEXT_SIZE, addPixelText, digits, type PixelText } from '../display/pixelText';
 import {
+  ICON_TEXT_DY,
+  PROMPT_INDEX,
+  UI_ICON_FRAME,
+  UI_PROMPTS_TEXTURE,
+  UI_PROMPT_FRAME,
+  addPromptIcon,
+  addUiIcon,
+} from '../display/uiIcons';
+import {
   AI_PLAYER,
   RULESET_NAME,
   SceneKeys,
@@ -23,8 +32,10 @@ import {
 import { AiClient } from '../ai/AiClient';
 import type { AiLevel } from '../ai/ai';
 import type { Mood, TalkEvent } from '../characters';
+import { getInputMode, watchInputMode, type InputMode } from '../input/inputMode';
 import { onKeyDown } from '../input/keys';
 import { connectedPadCount, onPadAction, onPadDisconnected, rumble, type PadAction } from '../input/gamepad';
+import { PromptBar, pGap, pPrompt, pText, type PromptPart } from '../ui/promptBar';
 import {
   FACING,
   REDUCED_MOTION,
@@ -109,9 +120,15 @@ export class GameScene extends Phaser.Scene {
   private p1Label!: PixelText;
   private p2Label!: PixelText;
   private roundLabel!: PixelText;
-  private messageLabel!: PixelText;
+  private messageBar!: PromptBar;
+  private messageOverride: string | null = null;
   private speedButton!: PixelText;
+  private speedIcon!: Phaser.GameObjects.Image;
+  private speedPrompt!: Phaser.GameObjects.Image;
   private pauseButton!: PixelText;
+  private pauseIcon!: Phaser.GameObjects.Image;
+  private pausePrompt!: Phaser.GameObjects.Image;
+  private hudObjects = new Set<Phaser.GameObjects.GameObject>();
   /** Set once the game is over, so the pause menu can no longer open. */
   private finished = false;
   private pending = new Set<() => void>();
@@ -141,6 +158,8 @@ export class GameScene extends Phaser.Scene {
     this.sowingPlayer = null;
     this.hoverPit = null;
     this.skipRequested = false;
+    this.messageOverride = null;
+    this.hudObjects = new Set();
     this.moveStartTime = -1;
     this.speed = loadSowSpeed(this.registry);
     this.reducedMotion = loadFlag(this.registry, REDUCED_MOTION);
@@ -255,6 +274,11 @@ export class GameScene extends Phaser.Scene {
   /** P2's name label is drawn upside down ("หันหน้าเข้าหากัน"). */
   get p2UpsideDown(): boolean {
     return this.p2Label.rotation !== 0;
+  }
+
+  /** The active input device (read by playtests). */
+  get inputMode(): InputMode {
+    return getInputMode(this);
   }
 
   /** Jump to the end of the current move's animation (tap anywhere / Space). */
@@ -396,18 +420,31 @@ export class GameScene extends Phaser.Scene {
     // Upside down, the text must grow to the right of x from its other end.
     if (this.facing) this.p2Label.setOrigin(1, 0.5).setRotation(Math.PI);
     this.roundLabel = this.label(240, 14, '', TEXT_SIZE, CSS.dim).setOrigin(0.5);
-    this.speedButton = this.label(468, 14, '', TEXT_SIZE, CSS.gold, true)
-      .setOrigin(1, 0.5)
-      .setInteractive({ useHandCursor: true });
-    this.speedButton.on('pointerdown', () => this.cycleSpeed());
+
+    this.speedButton = this.label(468, 14, '', TEXT_SIZE, CSS.gold, true).setOrigin(1, 0.5);
+    this.speedIcon = addUiIcon(this, 0, 14 + ICON_TEXT_DY, 'speed');
+    this.speedPrompt = addPromptIcon(this, 0, 14 + ICON_TEXT_DY, 'keyF');
+    for (const obj of [this.speedButton, this.speedIcon, this.speedPrompt]) {
+      obj.setInteractive({ useHandCursor: true }).on('pointerdown', () => this.cycleSpeed());
+      this.hudObjects.add(obj);
+    }
 
     this.banner = this.label(240, 45, '', 14, CSS.gold, true).setOrigin(0.5).setAlpha(0);
     this.p1Label = this.label(12, 227, '', TEXT_SIZE, CSS.dim, true).setOrigin(0, 0.5);
-    this.messageLabel = this.label(240, 255, '', TEXT_SIZE, CSS.cream).setOrigin(0.5);
-    this.pauseButton = this.label(468, 227, '≡ พักเกม', TEXT_SIZE, CSS.gold, true)
-      .setOrigin(1, 0.5)
-      .setInteractive({ useHandCursor: true });
-    this.pauseButton.on('pointerdown', () => this.openPause());
+    this.messageBar = new PromptBar(this, 240, 255, { color: CSS.cream, outline: CSS.textEdge });
+
+    this.pauseButton = this.label(468, 227, 'พักเกม', TEXT_SIZE, CSS.gold, true).setOrigin(1, 0.5);
+    this.pauseIcon = addUiIcon(this, 0, 227 + ICON_TEXT_DY, 'pause');
+    this.pausePrompt = addPromptIcon(this, 0, 227 + ICON_TEXT_DY, 'keyP');
+    for (const obj of [this.pauseButton, this.pauseIcon, this.pausePrompt]) {
+      obj.setInteractive({ useHandCursor: true }).on('pointerdown', () => this.openPause());
+      this.hudObjects.add(obj);
+    }
+
+    watchInputMode(this, () => {
+      this.layoutHudButtons();
+      this.refreshMessage();
+    });
   }
 
   private createHand(): void {
@@ -421,7 +458,7 @@ export class GameScene extends Phaser.Scene {
       Phaser.Input.Events.POINTER_DOWN,
       (pointer: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
         this.lastInputTouch = pointer.wasTouch;
-        if (over.includes(this.speedButton) || over.includes(this.pauseButton)) return;
+        if (over.some((o) => this.hudObjects.has(o))) return;
         if (this.busy) {
           if (pointer.downTime !== this.moveStartTime) this.requestSkip();
           return;
@@ -470,7 +507,7 @@ export class GameScene extends Phaser.Scene {
   private onPitPointer(pit: PitIndex, pointer: Phaser.Input.Pointer): void {
     if (this.busy || this.state.phase !== 'playing') return;
     if (this.isAiTurn()) {
-      this.messageLabel.setText(`รอ ${this.names[AI_PLAYER]} เดิน`);
+      this.setPlainMessage(`รอ ${this.names[AI_PLAYER]} เดิน`);
       return;
     }
     if (!isLegalMove(this.state, pit)) {
@@ -507,13 +544,14 @@ export class GameScene extends Phaser.Scene {
 
   private select(pit: PitIndex): void {
     this.selectedPit = pit;
+    this.messageOverride = null;
     this.refreshTurnUi();
-    this.messageLabel.setText('แตะหลุมเดิมอีกครั้ง หรือกด Enter เพื่อหว่าน');
   }
 
   private clearSelection(): void {
     if (this.selectedPit === null) return;
     this.selectedPit = null;
+    this.messageOverride = null;
     this.refreshTurnUi();
   }
 
@@ -521,6 +559,7 @@ export class GameScene extends Phaser.Scene {
     this.speed = nextSowSpeed(this.speed);
     saveSowSpeed(this.registry, this.speed);
     this.speedButton.setText(this.speedText());
+    this.layoutHudButtons();
   }
 
   // ── Playing a move ─────────────────────────────────────────────────────────
@@ -722,7 +761,7 @@ export class GameScene extends Phaser.Scene {
     };
     this.countGame(data);
     this.refreshTurnUi();
-    this.messageLabel.setText('จบเกม');
+    this.setPlainMessage('จบเกม');
     this.time.delayedCall(this.reducedMotion ? 300 : 1600, () => this.scene.start(SceneKeys.GameOver, data));
   }
 
@@ -791,6 +830,7 @@ export class GameScene extends Phaser.Scene {
 
   private refreshTurnUi(): void {
     const s = this.state;
+    this.messageOverride = null;
     // While sowing, the engine state already points at the NEXT player; show the mover.
     const active: Player | null = this.busy ? this.sowingPlayer : s.phase === 'playing' ? s.current : null;
     const label = (p: Player) => `${active === p ? '▶ ' : ''}${this.names[p]}`;
@@ -799,14 +839,72 @@ export class GameScene extends Phaser.Scene {
     const mode = s.mode === 'full' ? `รอบ ${s.round}/${s.maxRounds}` : 'เกมสั้น';
     this.roundLabel.setText(`${mode} · ${RULESET_NAME[s.ruleset]}`);
     this.speedButton.setText(this.speedText());
-    this.messageLabel.setText(
-      this.busy
-        ? `${active === null ? '' : `${this.names[active]} กำลังหว่าน · `}แตะ/คลิกที่ใดก็ได้เพื่อข้าม`
-        : this.isAiTurn()
-          ? `${this.names[AI_PLAYER]} กำลังคิด...`
-          : `ตาของ${this.names[s.current]}: เลือกหลุมฝั่งตัวเองที่มีเม็ด`,
-    );
+    this.layoutHudButtons();
+    this.refreshMessage();
     this.refreshPitStyles();
+  }
+
+  /** Position the speed & pause icons + keyboard/gamepad shortcut prompts right-aligned to x 468. */
+  private layoutHudButtons(): void {
+    const mode = getInputMode(this);
+    const showKey = mode === 'keyboard' || mode === 'gamepad';
+    const place = (
+      btn: PixelText,
+      icon: Phaser.GameObjects.Image,
+      prompt: Phaser.GameObjects.Image,
+      frame: number,
+    ) => {
+      let right = 468;
+      if (showKey) {
+        prompt.setTexture(UI_PROMPTS_TEXTURE, frame).setPosition(right - UI_PROMPT_FRAME / 2, btn.y + ICON_TEXT_DY).setVisible(true);
+        right -= UI_PROMPT_FRAME + 4;
+      } else {
+        prompt.setVisible(false);
+      }
+      btn.setX(right);
+      icon.setPosition(Math.round(right - btn.width - 3 - UI_ICON_FRAME / 2), btn.y + ICON_TEXT_DY);
+    };
+    place(this.speedButton, this.speedIcon, this.speedPrompt, PROMPT_INDEX[mode === 'gamepad' ? 'padNorth' : 'keyF']);
+    place(this.pauseButton, this.pauseIcon, this.pausePrompt, PROMPT_INDEX[mode === 'gamepad' ? 'padStart' : 'keyP']);
+  }
+
+  /** Set a one-off plain status message (also callable from playtests). */
+  setPlainMessage(text: string): void {
+    this.messageOverride = text;
+    this.refreshMessage();
+  }
+
+  /** Rebuild the bottom prompt bar for the current turn state and input mode. */
+  private refreshMessage(): void {
+    if (this.messageOverride !== null) {
+      this.messageBar.setParts([pText(this.messageOverride)]);
+      return;
+    }
+    const mode = getInputMode(this);
+    const parts: PromptPart[] = [];
+    if (this.busy) {
+      const mover = this.sowingPlayer;
+      if (mover !== null) parts.push(pText(`${this.names[mover]} กำลังหว่าน`), pGap());
+      if (mode === 'gamepad') parts.push(pPrompt('padSouth'), pText('ข้าม'));
+      else if (mode === 'keyboard') parts.push(pPrompt('keyEnter'), pText('ข้าม'));
+      else if (mode === 'touch') parts.push(pPrompt('touchTap'), pText('แตะเพื่อข้าม'));
+      else parts.push(pPrompt('mouseClick'), pText('คลิกเพื่อข้าม'));
+    } else if (this.isAiTurn()) {
+      parts.push(pText(`${this.names[AI_PLAYER]} กำลังคิด...`));
+    } else if (this.selectedPit !== null) {
+      if (mode === 'gamepad') parts.push(pPrompt('padSouth'), pText('หว่าน'), pGap(), pPrompt('padEast'), pText('ยกเลิก'));
+      else if (mode === 'keyboard') parts.push(pPrompt('keyEnter'), pText('หว่าน'), pGap(), pPrompt('keyEsc'), pText('ยกเลิก'));
+      else if (mode === 'touch') parts.push(pPrompt('touchTap'), pText('แตะหลุมเดิมอีกครั้งเพื่อหว่าน'));
+      else parts.push(pPrompt('mouseClick'), pText('คลิกหลุมเดิมเพื่อหว่าน'));
+    } else {
+      const name = this.names[this.state.current];
+      if (mode === 'gamepad') parts.push(pText(`ตาของ${name}:`), pPrompt('padDpadLR'), pText('เลือกหลุม'), pGap(), pPrompt('padSouth'), pText('หว่าน'));
+      else if (mode === 'keyboard')
+        parts.push(pText(`ตาของ${name}:`), pPrompt('keyLeft'), pPrompt('keyRight'), pText('เลือกหลุม'), pGap(), pPrompt('keyEnter'), pText('หว่าน'));
+      else if (mode === 'touch') parts.push(pPrompt('touchTap'), pText(`ตาของ${name}: แตะหลุมฝั่งตัวเองที่มีเม็ด`));
+      else parts.push(pPrompt('mouseClick'), pText(`ตาของ${name}: คลิกหลุมฝั่งตัวเองที่มีเม็ด`));
+    }
+    this.messageBar.setParts(parts);
   }
 
   /** The AI reacts to what just happened on the board. */
@@ -822,7 +920,7 @@ export class GameScene extends Phaser.Scene {
 
   /** Gentle shake: that pit cannot be played. */
   private nudge(pit: PitIndex): void {
-    this.messageLabel.setText('เลือกได้เฉพาะหลุมฝั่งตัวเองที่มีเม็ด');
+    this.setPlainMessage('เลือกได้เฉพาะหลุมฝั่งตัวเองที่มีเม็ด');
     if (this.reducedMotion) return;
     const shape = this.slots[pit].shape;
     const x = slotPosition(pit).x;
@@ -882,7 +980,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private speedText(): string {
-    return `ความเร็ว: ${SOW_SPEED_LABEL[this.speed]}`;
+    return SOW_SPEED_LABEL[this.speed];
   }
 
   private moveHandTo(index: PitIndex, ms: number): Promise<void> {

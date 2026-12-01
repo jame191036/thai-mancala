@@ -3,8 +3,10 @@ import { FULL_GAME_ROUND_OPTIONS } from '../logic/rules';
 import type { GameMode, Ruleset } from '../logic/types';
 import { COLORS, CSS } from '../display/palette';
 import { TEXT_SIZE, addPixelText, type PixelText, type PixelTextStyle } from '../display/pixelText';
+import { attachButtonIcon, type UiIcon } from '../display/uiIcons';
 import { onKeyDown } from '../input/keys';
 import { onPadAction, type PadAction } from '../input/gamepad';
+import { PromptBar, pGap, pPrompt, pText } from '../ui/promptBar';
 import { loadSavedGame } from '../save';
 import {
   SOW_SPEEDS,
@@ -53,10 +55,12 @@ export const MENU_LAYOUT = {
   startX: 240,
   startY: 195,
   /** ตั้งค่า / สถิติ / เครดิต (MENU_PAGES) */
-  pagesX: [176, 240, 304],
+  pagesX: [160, 240, 320],
   pagesY: 231,
   hintY: 256,
 } as const;
+
+const PAGE_ICONS: readonly UiIcon[] = ['settings', 'stats', 'credits'];
 
 /** Small option buttons (choice rows and the bottom row). */
 const CHOICE_STYLE: PixelTextStyle = { size: TEXT_SIZE, color: CSS.cream, background: CSS.woodDark, padding: { x: 3, y: 0 } };
@@ -146,15 +150,17 @@ export class MainMenuScene extends Phaser.Scene {
     if (saved) {
       const s = saved.state;
       const info = s.mode === 'full' ? `รอบ ${s.round}/${s.maxRounds}` : 'เกมสั้น';
-      const b = addPixelText(this, 470, L.continueY, `▶ เล่นต่อ (${info})`, {
+      const b = addPixelText(this, 470, L.continueY, `เล่นต่อ (${info})`, {
         size: TEXT_SIZE,
         color: CSS.pitShadow,
         background: CSS.gold,
         padding: { x: 6, y: 0 },
+        padLeft: 23,
       })
         .setOrigin(1, 0.5)
         .setInteractive({ useHandCursor: true })
         .once('pointerdown', resume);
+      attachButtonIcon(this, b, 'play');
       this.rows.push({ id: 'continue', items: [b], activate: resume });
       this.input.keyboard?.once('keydown-C', resume);
     }
@@ -199,11 +205,18 @@ export class MainMenuScene extends Phaser.Scene {
 
     // ── Other screens ──
     const openPage = (i: number) => this.scene.start(MENU_PAGES[i].key);
-    const pageButtons = MENU_PAGES.map((page, i) =>
-      addPixelText(this, L.pagesX[i], L.pagesY, page.label, { ...CHOICE_STYLE, fixedWidth: 56 })
+    const pageButtons = MENU_PAGES.map((page, i) => {
+      const b = addPixelText(this, L.pagesX[i], L.pagesY, page.label, {
+        ...CHOICE_STYLE,
+        padding: { x: 4, y: 0 },
+        padLeft: 22,
+        fixedWidth: 72,
+      })
         .setInteractive({ useHandCursor: true })
-        .once('pointerdown', () => openPage(i)),
-    );
+        .once('pointerdown', () => openPage(i));
+      attachButtonIcon(this, b, PAGE_ICONS[i]);
+      return b;
+    });
     this.rows.push({ id: 'pages', items: pageButtons, activate: openPage });
     if (data.fromPage !== undefined) {
       this.focusRow = 'pages';
@@ -213,7 +226,29 @@ export class MainMenuScene extends Phaser.Scene {
     this.focusFrame = this.add.rectangle(0, 0, 10, 10).setStrokeStyle(2, COLORS.cream).setDepth(5);
     this.refreshAll();
 
-    this.text(width / 2, L.hintY, `↑ ↓ ← → เลือก · Enter / จอย A ตกลง · ปุ่มลัด 1–4${this.hasSave ? ' · C เล่นต่อ' : ''}`, TEXT_SIZE, CSS.dim, false);
+    new PromptBar(this, width / 2, L.hintY).bindInputMode((mode) => {
+      if (mode === 'gamepad') {
+        return [pPrompt('padDpadAll'), pText('เลือก'), pGap(), pPrompt('padSouth'), pText('ตกลง')];
+      }
+      if (mode === 'keyboard') {
+        return [
+          pPrompt('keyUp'),
+          pPrompt('keyDown'),
+          pPrompt('keyLeft'),
+          pPrompt('keyRight'),
+          pText('เลือก'),
+          pGap(),
+          pPrompt('keyEnter'),
+          pText('ตกลง'),
+          pGap(),
+          ...(this.hasSave ? [pPrompt('keyC'), pText('เล่นต่อ')] : [pText('ปุ่มลัด 1–4')]),
+        ];
+      }
+      if (mode === 'touch') {
+        return [pPrompt('touchTap'), pText('แตะเลือกและกดเริ่มเกม')];
+      }
+      return [pPrompt('mouseClick'), pText('คลิกเลือกและกดเริ่มเกม')];
+    });
 
     // ── Keyboard & gamepad ──
     onKeyDown(this, 'UP', () => this.nav('up'));

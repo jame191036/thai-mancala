@@ -18,6 +18,7 @@ import {
 } from '../settings';
 import { SceneKeys, type MainMenuData } from '../types/scenes';
 import type { PixelText } from '../display/pixelText';
+import { PromptBar, pGap, pPrompt, pText } from '../ui/promptBar';
 import { TEXT_SIZE, addBackground, addButton, addText, createFocusFrame, frameAround, paintButton } from '../ui/widgets';
 
 export type SettingId = 'touch' | 'motion' | 'vibration' | 'facing' | 'style';
@@ -126,12 +127,33 @@ export class SettingsScene extends Phaser.Scene {
     });
     this.back = addButton(this, width / 2, SETTINGS_LAYOUT.backY, 'กลับ', {
       width: 90,
+      icon: 'back',
       onClick: () => this.leave(),
       onHover: () => this.setFocus(this.rows.length),
     });
 
     this.help = addText(this, width / 2, 226, '', TEXT_SIZE, CSS.cream, false);
-    addText(this, width / 2, 256, '↑ ↓ เลือก · ← → / Enter เปลี่ยน · Esc / จอย B กลับ', TEXT_SIZE, CSS.dim, false);
+    new PromptBar(this, width / 2, 256).bindInputMode((mode) => {
+      if (mode === 'gamepad') {
+        return [pPrompt('padDpadUD'), pText('เลือก'), pGap(), pPrompt('padDpadLR'), pText('เปลี่ยน'), pGap(), pPrompt('padEast'), pText('กลับ')];
+      }
+      if (mode === 'keyboard') {
+        return [
+          pPrompt('keyUp'),
+          pPrompt('keyDown'),
+          pText('เลือก'),
+          pGap(),
+          pPrompt('keyLeft'),
+          pPrompt('keyRight'),
+          pText('เปลี่ยน'),
+          pGap(),
+          pPrompt('keyEsc'),
+          pText('กลับ'),
+        ];
+      }
+      if (mode === 'touch') return [pPrompt('touchTap'), pText('แตะเพื่อเปลี่ยนค่า')];
+      return [pPrompt('mouseClick'), pText('คลิกเพื่อเปลี่ยนค่า')];
+    });
     this.frame = createFocusFrame(this);
     this.refresh();
 
