@@ -20,10 +20,10 @@
     "phaser": "^4.2.1"
   },
   "devDependencies": {
-    "playwright": "^1.65.1",
+    "playwright": "^1.65.2",
     "typescript": "^7.0.2",
-    "vite": "^8.3.8",
-    "vitest": "^5.1.1"
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
   },
   "engines": {
     "node": ">=20.19"
