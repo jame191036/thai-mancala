@@ -3,7 +3,7 @@ import { audioOf } from '../audio/sound';
 import { CSS } from '../display/palette';
 import { onKeyDown } from '../input/keys';
 import { onPadAction } from '../input/gamepad';
-import { SceneKeys, type MainMenuData } from '../types/scenes';
+import { SceneKeys, menuPageIndex, type MainMenuData } from '../types/scenes';
 import { PromptBar, pPrompt, pText } from '../ui/promptBar';
 import { TEXT_SIZE, addBackground, addButton, addText, createFocusFrame, frameAround, paintButton } from '../ui/widgets';
 
@@ -58,7 +58,7 @@ export class CreditsScene extends Phaser.Scene {
 
   private leave(): void {
     audioOf(this).playUi('sfx_ui_back');
-    const data: MainMenuData = { fromPage: 2 };
+    const data: MainMenuData = { fromPage: menuPageIndex(SceneKeys.Credits) };
     this.scene.start(SceneKeys.MainMenu, data);
   }
 }

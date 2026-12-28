@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { audioOf, isAnySoundOn, toggleAllSound } from '../audio/sound';
+import { requestMobileFullscreen } from '../display/mobileOverlay';
 import { CSS } from '../display/palette';
 import { TitleDemo } from '../display/titleDemo';
 import { UI_ICONS_TEXTURE, UI_ICON_INDEX, addUiIcon } from '../display/uiIcons';
@@ -11,7 +12,8 @@ import { TEXT_SIZE, addBackground, addLogo, addText } from '../ui/widgets';
 /**
  * Title (GDD §7): logo, a board playing by itself, and "press anything".
  * The first input also matters technically: browsers only report a gamepad after one of
- * its buttons is pressed, and mobile browsers only allow sound after a tap.
+ * its buttons is pressed, mobile browsers only allow sound after a tap, and Android Chrome
+ * allows entering fullscreen from that gesture.
  */
 export class TitleScene extends Phaser.Scene {
   /** The board that plays by itself (read by playtests). */
@@ -49,6 +51,7 @@ export class TitleScene extends Phaser.Scene {
     this.input.on('pointerdown', (p: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
       if (over.includes(soundBtn)) return;
       setInputMode(this, p.wasTouch ? 'touch' : 'mouse');
+      if (p.wasTouch) requestMobileFullscreen();
       this.start();
     });
     this.input.keyboard?.once('keydown', () => {
@@ -70,6 +73,6 @@ export class TitleScene extends Phaser.Scene {
     if (this.leaving) return;
     this.leaving = true;
     audioOf(this).playUi('sfx_ui_click');
-    this.scene.start(SceneKeys.MainMenu);
+    this.scene.start(SceneKeys.MainMenu, {});
   }
 }

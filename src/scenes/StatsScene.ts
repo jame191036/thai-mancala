@@ -6,7 +6,7 @@ import { onKeyDown } from '../input/keys';
 import { onPadAction } from '../input/gamepad';
 import type { GameMode } from '../logic/types';
 import { GAME_MODES, clearStats, loadStats, totalGames, type PlayerStats, type Tally } from '../stats';
-import { OPPONENTS, OPPONENT_LABEL, SceneKeys, type MainMenuData } from '../types/scenes';
+import { OPPONENTS, OPPONENT_LABEL, SceneKeys, menuPageIndex, type MainMenuData } from '../types/scenes';
 import { PromptBar, pGap, pPrompt, pText } from '../ui/promptBar';
 import { TEXT_SIZE, addBackground, addButton, addText, createFocusFrame, frameAround, paintButton } from '../ui/widgets';
 
@@ -117,7 +117,7 @@ export class StatsScene extends Phaser.Scene {
   choose(choice: StatsChoice): void {
     if (choice === 'back') {
       audioOf(this).playUi('sfx_ui_back');
-      const data: MainMenuData = { fromPage: 1 };
+      const data: MainMenuData = { fromPage: menuPageIndex(SceneKeys.Stats) };
       this.scene.start(SceneKeys.MainMenu, data);
       return;
     }

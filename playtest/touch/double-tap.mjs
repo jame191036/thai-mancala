@@ -1,20 +1,28 @@
 // AC-UI8: on a touch screen the first tap only highlights a pit, a second tap on the same
 // pit sows it, a tap elsewhere cancels. Also: tap to skip, and the "one tap" setting.
-// Runs with `--device phone-landscape` (844×390 @ dpr 3 → k = 4, zoom 4/3), so a base
-// pixel is 4/3 CSS px: `at(x, y)` converts. Run via `npm run playtest:touch`.
+// Runs with `--device phone-landscape` (844×390 @ dpr 3 → Fit 16:9 fills full height at zoom 390/270),
+// so a base pixel is 390/270 CSS px: `tap()` converts. Run via `npm run playtest:touch`.
 import { reachMenu } from '../lib/common.mjs';
 
 const GS = `scene('GameScene')`;
-const Z = 4 / 3;
+const Z = 390 / 270;
 const tap = (name, x, y) => ({ name, action: 'tap', x: Math.round(x * Z), y: Math.round(y * Z) });
 // Bottom row (P1) pit i is at x = 108 + 44 i, y = 158 (src/display/boardLayout.ts).
 const pit = (i) => [108 + 44 * i, 158];
 
 export default [
   reachMenu,
-  { name: 'k = 4 on a landscape phone (AC-UI1 case 844×390 @ dpr 3)', action: 'expect', expect: { expression: `game.scale.zoom * devicePixelRatio`, equals: 4 } },
+  {
+    name: 'Fit 16:9 fills full height on a landscape phone (844×390 → 693×390)',
+    action: 'expect',
+    expect: {
+      expression: `(() => { const r = game.canvas.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; })()`,
+      equals: [693, 390],
+    },
+  },
   tap('tap "เริ่มเกม" (traditional short by default)', 240, 195),
   { name: 'game started by touch', action: 'waitFor', expression: `game.scene.isActive('GameScene') && !game.scene.isActive('MainMenuScene')`, timeout: 5000 },
+  { name: 'wide bamboo backdrop is visible behind the board on ultrawide phones', action: 'expect', expect: { expression: `document.getElementById('board-backdrop').hidden`, equals: false } },
   { name: 'P1 first', action: 'scene', key: 'GameScene', data: { mode: 'short', firstPlayer: 0 } },
   { name: 'game ready', action: 'waitFor', expression: `${GS}.state && ${GS}.state.current === 0 && !${GS}.busy`, timeout: 3000 },
   { name: 'two taps by default', action: 'expect', expect: { expression: `${GS}.touchConfirm`, equals: true } },

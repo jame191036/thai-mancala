@@ -33,6 +33,7 @@ export const SceneKeys = {
   Settings: 'SettingsScene',
   Stats: 'StatsScene',
   Credits: 'CreditsScene',
+  Tutorial: 'TutorialScene',
   Game: 'GameScene',
   GameOver: 'GameOverScene',
   Pause: 'PauseScene',
@@ -40,10 +41,16 @@ export const SceneKeys = {
 
 /** Menu screens reached from the main menu's bottom row (in this order). */
 export const MENU_PAGES = [
+  { key: SceneKeys.Tutorial, label: 'สอนเล่น' },
   { key: SceneKeys.Settings, label: 'ตั้งค่า' },
   { key: SceneKeys.Stats, label: 'สถิติ' },
   { key: SceneKeys.Credits, label: 'เครดิต' },
 ] as const;
+
+/** Column index of a sub-page in the main menu's bottom row. */
+export function menuPageIndex(key: (typeof MENU_PAGES)[number]['key']): number {
+  return MENU_PAGES.findIndex((p) => p.key === key);
+}
 
 /** Data for `scene.start(SceneKeys.MainMenu, data)`: where the keyboard / gamepad focus goes. */
 export interface MainMenuData {

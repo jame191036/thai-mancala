@@ -1,4 +1,4 @@
-import { reachMenu } from './lib/common.mjs';
+import { reachMenu, px } from './lib/common.mjs';
 // Pause menu and save/resume (GDD §7 pause, AC-S1): play a few moves, pause, resume,
 // go back to the menu, RELOAD THE PAGE, continue the saved game exactly, then resign.
 // In-game "≡ พักเกม" button: right-aligned at base (468, 227) → click (440, 227) ×2.
@@ -10,12 +10,12 @@ export default [
   { name: 'no saved game yet', action: 'expect', expect: { expression: `scene('MainMenuScene').hasSave`, equals: false } },
   // Settings chosen now must survive the reload below (AC-S2): speed "ช้า" (199, 161), and
   // "เกมเต็ม · 5 รอบ" from the length dropdown at (218, 132) (its option at y 132 + 72).
-  { name: 'pick speed ช้า', action: 'click', x: 2 * 199, y: 2 * 161 },
-  { name: 'open the length dropdown', action: 'click', x: 2 * 218, y: 2 * 132 },
+  { name: 'pick speed ช้า', action: 'click', x: px(199), y: px(161) },
+  { name: 'open the length dropdown', action: 'click', x: px(218), y: px(132) },
   // Objects made during a click only take input from the next frame on: wait a moment.
   { name: 'the list is open', action: 'waitFor', expression: `scene('MainMenuScene').dropdownOpen`, timeout: 1000 },
   { name: 'let the list settle', action: 'wait', ms: 100 },
-  { name: 'pick 5 rounds', action: 'click', x: 2 * 218, y: 2 * 204 },
+  { name: 'pick 5 rounds', action: 'click', x: px(218), y: px(204) },
   { name: 'a 5-round full game chosen', action: 'expect', expect: { expression: `[scene('MainMenuScene').mode, scene('MainMenuScene').rounds]`, equals: ['full', 5] } },
   // Keyboard: from "เริ่มเกม" ↑ speed, ↑ length, ↑ ruleset, then → = "แบบตามวิดีโอ".
   ...['speed', 'length', 'ruleset'].map((row) => ({ name: `↑ to ${row}`, action: 'press', key: 'ArrowUp' })),
@@ -41,7 +41,7 @@ export default [
   { name: 'remember the board', action: 'eval', code: `sessionStorage.setItem('__expect', JSON.stringify(${GS}.state));` },
 
   // Pause with the on-screen button, resume with Esc.
-  { name: 'click "≡ พักเกม"', action: 'click', x: 2 * 440, y: 2 * 227 },
+  { name: 'click "≡ พักเกม"', action: 'click', x: px(440), y: px(227) },
   { name: 'pause menu open, game frozen', action: 'waitFor', expression: PAUSED, timeout: 2000 },
   { name: 'pause-menu', action: 'screenshot' },
   { name: 'Esc resumes', action: 'press', key: 'Escape' },

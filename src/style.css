@@ -1,4 +1,117 @@
 /* Outside the game: the menu backgrounds sink into this colour (GDD §8, tools/art/menubg.cjs). */
-html, body { margin: 0; padding: 0; height: 100%; background: #100D18; overflow: hidden; }
-#game-container { width: 100vw; height: 100vh; height: 100dvh; display: flex; align-items: center; justify-content: center; }
-canvas { display: block; touch-action: none; image-rendering: pixelated; }
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: #100D18;
+  overflow: hidden;
+  font-family: 'Mali', sans-serif;
+}
+
+#board-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+#board-backdrop[hidden] {
+  display: none;
+}
+
+#game-shell {
+  position: relative;
+  z-index: 1;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#game-container {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+canvas {
+  display: block;
+  touch-action: none;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* Portrait rotate-device overlay (AC-UI5). */
+#rotate-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(16, 13, 24, 0.96);
+  color: #F5EAD6;
+  text-align: center;
+}
+
+#rotate-overlay[hidden] {
+  display: none;
+}
+
+.rotate-card {
+  max-width: 320px;
+  padding: 24px 20px;
+  background: #23192D;
+  border: 2px solid #E8B84B;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+}
+
+.rotate-icon {
+  display: block;
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 14px;
+  animation: rotate-hint 2.2s ease-in-out infinite;
+}
+
+@keyframes rotate-hint {
+  0%, 20% { transform: rotate(0deg); }
+  55%, 80% { transform: rotate(-90deg); }
+  100% { transform: rotate(0deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rotate-icon { animation: none; }
+}
+
+.rotate-title {
+  margin: 0 0 8px;
+  font-size: 20px;
+  font-weight: 700;
+  color: #E8B84B;
+}
+
+.rotate-desc {
+  margin: 0 0 10px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #F5EAD6;
+}
+
+.rotate-tip {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #B4A7C2;
+}

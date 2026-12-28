@@ -1,9 +1,9 @@
-// Every menu route of GDD §7 that exists so far (Title → Main Menu → Settings / Stats /
+// Every menu route of GDD §7 (Title → Main Menu → Tutorial / Settings / Stats /
 // Credits → back), settings that survive a reload and reach the game, and statistics
 // counting a finished game. Clicks are base px × 2 (k = 2).
-//   Main menu bottom row: ตั้งค่า (160, 231) · สถิติ (240, 231) · เครดิต (320, 231)
+//   Main menu bottom row: สอนเล่น (105, 231) · ตั้งค่า (195, 231) · สถิติ (285, 231) · เครดิต (375, 231)
 //   Settings: rows at y 39 / 63 / 87 / 111 / 135 / 159 / 183, options at x 282 / 384 (last row: 265 / 333 / 401), "กลับ" at (240, 209)
-import { TO_MENU } from './lib/common.mjs';
+import { TO_MENU, px } from './lib/common.mjs';
 
 const MM = `scene('MainMenuScene')`;
 const SET = `scene('SettingsScene')`;
@@ -29,13 +29,19 @@ export default [
   { name: 'main menu', action: 'waitFor', expression: `game.scene.isActive('MainMenuScene') && !game.scene.isActive('TitleScene')`, timeout: 3000 },
   { name: 'open the title once more', action: 'eval', code: `scene('MainMenuScene').scene.start('TitleScene');` },
   { name: 'title again', action: 'waitFor', expression: `game.scene.isActive('TitleScene')`, timeout: 3000 },
-  { name: 'a click leaves the title too', action: 'click', x: 480, y: 270 },
+  { name: 'a click leaves the title too', action: 'click', x: px(240), y: px(135) },
   { name: 'main menu again', action: 'waitFor', expression: `game.scene.isActive('MainMenuScene') && !game.scene.isActive('TitleScene')`, timeout: 3000 },
   { name: 'menu', action: 'screenshot' },
 
-  // ── Settings by keyboard ──
+  // ── Tutorial and Settings by keyboard ──
   ...keys('ArrowDown', 1), // focus starts on "เริ่มเกม", the row just above
-  { name: 'focus on the bottom row, "ตั้งค่า"', action: 'expect', expect: { expression: `[${MM}.focusRow, ${MM}.focusCol]`, equals: ['pages', 0] } },
+  { name: 'focus on the bottom row, "สอนเล่น"', action: 'expect', expect: { expression: `[${MM}.focusRow, ${MM}.focusCol]`, equals: ['pages', 0] } },
+  { name: 'Enter opens Tutorial', action: 'press', key: 'Enter' },
+  { name: 'tutorial screen', action: 'waitFor', expression: `game.scene.isActive('TutorialScene')`, timeout: 3000 },
+  { name: 'Esc = back from tutorial', action: 'press', key: 'Escape' },
+  { name: 'menu, focus back on "สอนเล่น"', action: 'waitFor', expression: `game.scene.isActive('MainMenuScene') && ${MM}.focusRow === 'pages' && ${MM}.focusCol === 0`, timeout: 3000 },
+  { name: '→ to "ตั้งค่า"', action: 'press', key: 'ArrowRight' },
+  { name: 'focus on "ตั้งค่า"', action: 'expect', expect: { expression: `[${MM}.focusRow, ${MM}.focusCol]`, equals: ['pages', 1] } },
   { name: 'Enter opens Settings', action: 'press', key: 'Enter' },
   { name: 'settings screen', action: 'waitFor', expression: `game.scene.isActive('SettingsScene')`, timeout: 3000 },
   { name: 'defaults (facing off: owner 2026-11-24)', action: 'expect', expect: { expression: `${SET}.values()`, equals: DEFAULTS } },
@@ -49,7 +55,7 @@ export default [
   { name: 'Enter toggles reduced motion on', action: 'press', key: 'Enter' },
   ...keys('ArrowDown', 1),
   { name: '→ : vibration off', action: 'press', key: 'ArrowRight' },
-  { name: 'click "เปิด" on the facing row', action: 'click', x: 2 * 384, y: 2 * 159 },
+  { name: 'click "เปิด" on the facing row', action: 'click', x: px(384), y: px(159) },
   { name: 'the click moved the focus to its row', action: 'expect', expect: { expression: `${SET}.focus`, equals: 5 } },
   ...keys('ArrowDown', 1),
   { name: '→ : hand', action: 'press', key: 'ArrowRight' },
@@ -60,7 +66,7 @@ export default [
   ...keys('ArrowDown', 1),
   { name: 'focus on "กลับ"', action: 'expect', expect: { expression: `${SET}.focus`, equals: 7 } },
   { name: 'Enter = back', action: 'press', key: 'Enter' },
-  { name: 'menu, focus back on "ตั้งค่า"', action: 'waitFor', expression: `game.scene.isActive('MainMenuScene') && ${MM}.focusRow === 'pages' && ${MM}.focusCol === 0`, timeout: 3000 },
+  { name: 'menu, focus back on "ตั้งค่า"', action: 'waitFor', expression: `game.scene.isActive('MainMenuScene') && ${MM}.focusRow === 'pages' && ${MM}.focusCol === 1`, timeout: 3000 },
 
   // ── Stats and Credits by keyboard, then by mouse ──
   { name: '→ to "สถิติ"', action: 'press', key: 'ArrowRight' },
@@ -69,30 +75,34 @@ export default [
   { name: 'no games yet', action: 'expect', expect: { expression: GAMES, equals: 0 } },
   { name: 'stats', action: 'screenshot' },
   { name: 'Esc = back', action: 'press', key: 'Escape' },
-  { name: 'menu, focus on "สถิติ"', action: 'waitFor', expression: `game.scene.isActive('MainMenuScene') && ${MM}.focusCol === 1`, timeout: 3000 },
+  { name: 'menu, focus on "สถิติ"', action: 'waitFor', expression: `game.scene.isActive('MainMenuScene') && ${MM}.focusCol === 2`, timeout: 3000 },
   { name: '→ to "เครดิต"', action: 'press', key: 'ArrowRight' },
   { name: 'Enter opens Credits', action: 'press', key: 'Enter' },
   { name: 'credits screen', action: 'waitFor', expression: `game.scene.isActive('CreditsScene')`, timeout: 3000 },
   { name: 'credits', action: 'screenshot' },
   { name: 'Esc = back ', action: 'press', key: 'Escape' },
-  { name: 'menu, focus on "เครดิต"', action: 'waitFor', expression: `game.scene.isActive('MainMenuScene') && ${MM}.focusCol === 2`, timeout: 3000 },
-  { name: 'click "สถิติ"', action: 'click', x: 2 * 240, y: 2 * 231 },
+  { name: 'menu, focus on "เครดิต"', action: 'waitFor', expression: `game.scene.isActive('MainMenuScene') && ${MM}.focusCol === 3`, timeout: 3000 },
+  { name: 'click "สอนเล่น"', action: 'click', x: px(105), y: px(231) },
+  { name: 'tutorial by mouse', action: 'waitFor', expression: `game.scene.isActive('TutorialScene')`, timeout: 3000 },
+  { name: 'Esc from tutorial', action: 'press', key: 'Escape' },
+  { name: 'menu after tutorial', action: 'waitFor', expression: `game.scene.isActive('MainMenuScene')`, timeout: 3000 },
+  { name: 'click "สถิติ"', action: 'click', x: px(285), y: px(231) },
   { name: 'stats by mouse', action: 'waitFor', expression: `game.scene.isActive('StatsScene')`, timeout: 3000 },
-  { name: 'click "กลับ" on stats', action: 'click', x: 2 * 190, y: 2 * 235 },
+  { name: 'click "กลับ" on stats', action: 'click', x: px(190), y: px(235) },
   { name: 'menu again', action: 'waitFor', expression: `game.scene.isActive('MainMenuScene')`, timeout: 3000 },
-  { name: 'click "ตั้งค่า"', action: 'click', x: 2 * 176, y: 2 * 231 },
+  { name: 'click "ตั้งค่า"', action: 'click', x: px(195), y: px(231) },
   { name: 'settings by mouse', action: 'waitFor', expression: `game.scene.isActive('SettingsScene')`, timeout: 3000 },
   { name: 'settings were kept', action: 'expect', expect: { expression: `${SET}.values()`, equals: CHOSEN } },
-  { name: 'click "กลับ" on settings', action: 'click', x: 2 * 240, y: 2 * 209 },
+  { name: 'click "กลับ" on settings', action: 'click', x: px(240), y: px(209) },
   { name: 'menu once more', action: 'waitFor', expression: `game.scene.isActive('MainMenuScene')`, timeout: 3000 },
-  { name: 'click "เครดิต"', action: 'click', x: 2 * 304, y: 2 * 231 },
+  { name: 'click "เครดิต"', action: 'click', x: px(375), y: px(231) },
   { name: 'credits by mouse', action: 'waitFor', expression: `game.scene.isActive('CreditsScene')`, timeout: 3000 },
-  { name: 'click "กลับ" on credits', action: 'click', x: 2 * 240, y: 2 * 234 },
+  { name: 'click "กลับ" on credits', action: 'click', x: px(240), y: px(234) },
   { name: 'back on the menu', action: 'waitFor', expression: `game.scene.isActive('MainMenuScene')`, timeout: 3000 },
 
   // ── Settings survive a reload (AC-S2). After a reload only keys and expressions work. ──
   { name: 'let the menu settle', action: 'wait', ms: 100 },
-  { name: 'click "AI ง่าย"', action: 'click', x: 2 * 220, y: 2 * 53 },
+  { name: 'click "AI ง่าย"', action: 'click', x: px(220), y: px(53) },
   { name: 'easy AI chosen', action: 'expect', expect: { expression: `${MM}.opponent`, equals: 'easy' } },
   { name: 'reload the page', action: 'eval', code: `setTimeout(() => location.reload(), 50);` },
   { name: 'let it reload', action: 'wait', ms: 1500 },
@@ -109,6 +119,7 @@ export default [
   },
   { name: 'the opponent survived the reload', action: 'expect', expect: { expression: `${MM}.opponent`, equals: 'easy' } },
   ...keys('ArrowDown', 1), // focus starts on "เริ่มเกม", the row just above
+  { name: '→ to "ตั้งค่า" ', action: 'press', key: 'ArrowRight' },
   { name: 'Enter opens Settings ', action: 'press', key: 'Enter' },
   { name: 'settings after the reload', action: 'waitFor', expression: `game.scene.isActive('SettingsScene')`, timeout: 3000 },
   { name: 'AC-S2: the settings survived the reload', action: 'expect', expect: { expression: `${SET}.values()`, equals: CHOSEN } },
@@ -155,7 +166,7 @@ export default [
 
   // ── Stats counted the game ──
   ...keys('ArrowDown', 1), // focus starts on "เริ่มเกม", the row just above
-  { name: '→ "สถิติ"', action: 'press', key: 'ArrowRight' },
+  ...keys('ArrowRight', 2), // สอนเล่น -> ตั้งค่า -> สถิติ
   { name: 'Enter opens Stats ', action: 'press', key: 'Enter' },
   { name: 'stats after a game', action: 'waitFor', expression: `game.scene.isActive('StatsScene')`, timeout: 3000 },
   { name: 'one game counted', action: 'expect', expect: { expression: GAMES, equals: 1 } },

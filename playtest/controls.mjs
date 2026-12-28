@@ -1,4 +1,4 @@
-import { reachMenu } from './lib/common.mjs';
+import { reachMenu, px } from './lib/common.mjs';
 // Controls: tap-anywhere skip (AC-UI4), speed button (AC-UI3), keyboard play, and
 // clicks on pits that may not be played. Click coordinates: see smoke.mjs (k = 2).
 const GS = `scene('GameScene')`;
@@ -12,8 +12,8 @@ export default [
   { name: 'restart with P1 first', action: 'scene', key: 'GameScene', data: { mode: 'short', firstPlayer: 0 } },
 
   // Illegal clicks do nothing.
-  { name: 'click a P2 pit (top row, pit 10) on P1 turn', action: 'click', x: 2 * 284, y: 2 * 112 },
-  { name: 'click the P1 store', action: 'click', x: 2 * 424, y: 2 * 135 },
+  { name: 'click a P2 pit (top row, pit 10) on P1 turn', action: 'click', x: px(284), y: px(112) },
+  { name: 'click the P1 store', action: 'click', x: px(424), y: px(135) },
   { name: 'nothing moved', action: 'expect', expect: { expression: `${GS}.busy`, equals: false } },
   {
     name: 'board unchanged',
@@ -22,11 +22,11 @@ export default [
   },
 
   // Skip: tap anywhere during sowing → final state within ~100 ms (AC-UI4).
-  { name: 'click P1 pit 2', action: 'click', x: 392, y: 316 },
+  { name: 'click P1 pit 2', action: 'click', x: px(196), y: px(158) },
   { name: 'sowing started', action: 'waitFor', expression: `${GS}.busy === true`, timeout: 1000, poll: 20 },
   { name: 'let a few seeds drop', action: 'wait', ms: 200 },
   { name: 'still animating before the skip', action: 'expect', expect: { expression: `${GS}.busy`, equals: true } },
-  { name: 'click empty space to skip', action: 'click', x: 480, y: 30 },
+  { name: 'click empty space to skip', action: 'click', x: px(240), y: px(15) },
   {
     name: 'AC-UI4: move finishes right after the skip',
     action: 'waitFor',
@@ -48,7 +48,7 @@ export default [
   // Speed button cycles ปกติ(1) → เร็ว(2) → เร็วมาก(4) → ช้ามาก(0.25) → ช้า(0.5) → ปกติ (F key does the same).
   { name: 'press F', action: 'press', key: 'f' },
   { name: 'speed เร็ว (×2)', action: 'expect', expect: { expression: `${GS}.speed`, equals: 2 } },
-  { name: 'click the speed button', action: 'click', x: 2 * 420, y: 2 * 14 },
+  { name: 'click the speed button', action: 'click', x: px(420), y: px(14) },
   { name: 'speed เร็วมาก (×4)', action: 'expect', expect: { expression: `${GS}.speed`, equals: 4 } },
 
   // Keyboard: P2 to move; → selects the leftmost legal pit on screen, Enter sows.

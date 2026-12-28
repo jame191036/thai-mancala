@@ -1,4 +1,4 @@
-import { reachMenu } from './lib/common.mjs';
+import { reachMenu, px } from './lib/common.mjs';
 // Smoke scenario: menu → short game → a real mouse click sows seed by seed → the board
 // on screen matches the rules engine → play to the end → result screen.
 //
@@ -30,7 +30,7 @@ export default [
   // Fixed start so the click lands on the current player's pit.
   { name: 'restart with P1 to move', action: 'scene', key: 'GameScene', data: { mode: 'short', firstPlayer: 0 } },
   { name: 'P1 to move', action: 'expect', expect: { expression: `${GS}.state.current`, equals: 0 } },
-  { name: 'click P1 pit 2 with the mouse', action: 'click', x: 392, y: 316 },
+  { name: 'click P1 pit 2 with the mouse', action: 'click', x: px(196), y: px(158) },
   {
     name: 'the move animates (sowing is in progress)',
     action: 'waitFor',

@@ -1,4 +1,4 @@
-import { reachMenu } from './lib/common.mjs';
+import { reachMenu, px } from './lib/common.mjs';
 // Sowing speed setting: picked on the menu, used in the game, and the slow settings really
 // slow the seeds down. Menu row "ความเร็วหว่าน" at y 158, x 148/202/256/310/364
 // (ช้ามาก … เร็วมาก, see MENU_LAYOUT); clicks are ×2.
@@ -10,7 +10,7 @@ const GS = `scene('GameScene')`;
 export default [
   reachMenu,
   { name: 'default speed is ปกติ', action: 'expect', expect: { expression: `scene('MainMenuScene').speed`, equals: 1 } },
-  { name: 'click "ช้ามาก"', action: 'click', x: 2 * 143, y: 2 * 161 },
+  { name: 'click "ช้ามาก"', action: 'click', x: px(143), y: px(161) },
   { name: 'menu speed is ช้ามาก', action: 'expect', expect: { expression: `scene('MainMenuScene').speed`, equals: 0.25 } },
   { name: 'menu-speed', action: 'screenshot' },
   { name: 'Space starts a game', action: 'press', key: 'Space' },
@@ -22,7 +22,7 @@ export default [
   },
   { name: 'restart with P1 first (the setting carries over)', action: 'scene', key: 'GameScene', data: { mode: 'short', firstPlayer: 0 } },
   { name: 'the game uses ช้ามาก', action: 'expect', expect: { expression: `${GS}.speed`, equals: 0.25 } },
-  { name: 'click P1 pit 2', action: 'click', x: 392, y: 316 },
+  { name: 'click P1 pit 2', action: 'click', x: px(196), y: px(158) },
   { name: '1 second later', action: 'wait', ms: 1000 },
   {
     name: 'still sowing, and the store has not been reached yet (it would have at ปกติ)',
@@ -37,6 +37,6 @@ export default [
     timeout: 6000,
     poll: 50,
   },
-  { name: 'tap to skip the rest', action: 'click', x: 480, y: 30 },
+  { name: 'tap to skip the rest', action: 'click', x: px(240), y: px(15) },
   { name: 'move finished', action: 'waitFor', expression: `${GS}.busy === false`, timeout: 1000, poll: 20 },
 ];

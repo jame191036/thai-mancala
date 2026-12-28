@@ -1,4 +1,4 @@
-import { reachMenu } from './lib/common.mjs';
+import { reachMenu, px } from './lib/common.mjs';
 // "แบบตามวิดีโอ" (R17, ruleset 'video'): chosen in the menu's ruleset dropdown, carried
 // into the game and into a rematch; while a round is running neither side is ever empty.
 //
@@ -10,26 +10,26 @@ export default [
   reachMenu,
   { name: 'menu', action: 'screenshot' },
   // Closing without choosing: Esc, or a click outside the list.
-  { name: 'open the ruleset list, then Esc', action: 'click', x: 2 * 218, y: 2 * 81 },
+  { name: 'open the ruleset list, then Esc', action: 'click', x: px(218), y: px(81) },
   { name: 'list opened', action: 'waitFor', expression: `scene('MainMenuScene').dropdownOpen`, timeout: 1000 },
   { name: '↓ highlights the other ruleset', action: 'press', key: 'ArrowDown' },
   { name: 'Esc closes the list', action: 'press', key: 'Escape' },
   { name: 'nothing chosen', action: 'expect', expect: { expression: `[scene('MainMenuScene').ruleset, scene('MainMenuScene').dropdownOpen]`, equals: ['traditional', false] } },
-  { name: 'open the ruleset list again', action: 'click', x: 2 * 218, y: 2 * 81 },
+  { name: 'open the ruleset list again', action: 'click', x: px(218), y: px(81) },
   { name: 'list opened again', action: 'waitFor', expression: `scene('MainMenuScene').dropdownOpen`, timeout: 1000 },
   { name: 'let the list settle first', action: 'wait', ms: 100 },
-  { name: 'click outside, on the "AI ยาก" button', action: 'click', x: 2 * 360, y: 2 * 53 },
+  { name: 'click outside, on the "AI ยาก" button', action: 'click', x: px(360), y: px(53) },
   {
     name: 'the click only closed the list (no ruleset or opponent change)',
     action: 'expect',
     expect: { expression: `[scene('MainMenuScene').ruleset, scene('MainMenuScene').opponent, scene('MainMenuScene').dropdownOpen]`, equals: ['traditional', 'human', false] },
   },
-  { name: 'open the ruleset dropdown', action: 'click', x: 2 * 218, y: 2 * 81 },
+  { name: 'open the ruleset dropdown', action: 'click', x: px(218), y: px(81) },
   { name: 'the list is open', action: 'expect', expect: { expression: `scene('MainMenuScene').dropdownOpen`, equals: true } },
   // Objects made during a click only take input from the next frame on: wait a moment.
   { name: 'let the list settle', action: 'wait', ms: 100 },
   { name: 'menu-ruleset-dropdown', action: 'screenshot' },
-  { name: 'pick "แบบตามวิดีโอ"', action: 'click', x: 2 * 218, y: 2 * 129 },
+  { name: 'pick "แบบตามวิดีโอ"', action: 'click', x: px(218), y: px(129) },
   { name: 'video rules chosen, list closed', action: 'expect', expect: { expression: `[scene('MainMenuScene').ruleset, scene('MainMenuScene').dropdownOpen]`, equals: ['video', false] } },
   { name: 'a mouse pick leaves the focus on "เริ่มเกม"', action: 'expect', expect: { expression: `scene('MainMenuScene').focusRow`, equals: 'start' } },
   { name: 'so Enter starts the game', action: 'press', key: 'Enter' },
@@ -43,7 +43,7 @@ export default [
   // A real click: no relay in this ruleset. P1 pit 2 (7 seeds) → 3,4,5,6,store,8,9; pit 9
   // already had seeds, so the turn simply ends (the traditional rules would relay here).
   { name: 'restart with P1 first', action: 'scene', key: 'GameScene', data: { mode: 'short', ruleset: 'video', firstPlayer: 0 } },
-  { name: 'click P1 pit 2', action: 'click', x: 392, y: 316 },
+  { name: 'click P1 pit 2', action: 'click', x: px(196), y: px(158) },
   { name: 'sowing starts', action: 'waitFor', expression: `${GS}.busy === true`, timeout: 1000, poll: 20 },
   { name: 'sowing ends', action: 'waitFor', expression: `${GS}.busy === false`, timeout: 15000 },
   {

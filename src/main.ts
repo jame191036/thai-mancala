@@ -10,16 +10,24 @@ import { TitleScene } from './scenes/TitleScene';
 import { SettingsScene } from './scenes/SettingsScene';
 import { StatsScene } from './scenes/StatsScene';
 import { CreditsScene } from './scenes/CreditsScene';
-import { BASE_HEIGHT, BASE_WIDTH, computeIntegerScale } from './display/integerScale';
+import { TutorialScene } from './scenes/TutorialScene';
+import { BASE_HEIGHT, BASE_WIDTH, computeFitScale } from './display/integerScale';
+import { attachOrientationGuard, syncBoardBackdrop } from './display/mobileOverlay';
 
 const CONTAINER_ID = 'game-container';
 
-/** Integer zoom for the current container size (GDD §10: integer scale only). */
-function currentZoom(): number {
+function viewportSize(): { width: number; height: number } {
   const el = document.getElementById(CONTAINER_ID);
-  const w = el?.clientWidth || window.innerWidth;
-  const h = el?.clientHeight || window.innerHeight;
-  return computeIntegerScale(w, h, window.devicePixelRatio || 1, BASE_WIDTH, BASE_HEIGHT).zoom;
+  return {
+    width: el?.clientWidth || window.innerWidth,
+    height: el?.clientHeight || window.innerHeight,
+  };
+}
+
+/** Fit 16:9 zoom for the current safe container size (GDD §10). */
+function currentZoom(): number {
+  const { width, height } = viewportSize();
+  return computeFitScale(width, height, BASE_WIDTH, BASE_HEIGHT).zoom;
 }
 
 const config: Phaser.Types.Core.GameConfig = {
@@ -34,7 +42,7 @@ const config: Phaser.Types.Core.GameConfig = {
   // Gamepad support (GDD §3.8.1): see src/input/gamepad.ts.
   input: { gamepad: true },
   scale: {
-    // NONE + zoom instead of FIT: FIT scales by fractions and makes pixels uneven.
+    // NONE + explicit zoom keeps the backing store at 480×270 while scaling to fit 16:9.
     // Centering is done by the flex container in style.css.
     mode: Phaser.Scale.NONE,
     autoCenter: Phaser.Scale.NO_CENTER,
@@ -48,6 +56,7 @@ const config: Phaser.Types.Core.GameConfig = {
     SettingsScene,
     StatsScene,
     CreditsScene,
+    TutorialScene,
     GameScene,
     GameOverScene,
     PauseScene,
@@ -55,13 +64,18 @@ const config: Phaser.Types.Core.GameConfig = {
 };
 
 const game = new Phaser.Game(config);
+const orientation = attachOrientationGuard(game, viewportSize);
 
-function applyIntegerZoom(): void {
+function applyViewport(): void {
   const zoom = currentZoom();
-  if (game.scale.zoom !== zoom) game.scale.setZoom(zoom);
+  if (Math.abs(game.scale.zoom - zoom) > 1e-6) game.scale.setZoom(zoom);
+  orientation.sync();
+  syncBoardBackdrop(game);
 }
-window.addEventListener('resize', applyIntegerZoom);
-window.visualViewport?.addEventListener('resize', applyIntegerZoom);
+window.addEventListener('resize', applyViewport);
+window.addEventListener('orientationchange', applyViewport);
+window.visualViewport?.addEventListener('resize', applyViewport);
+document.addEventListener('fullscreenchange', applyViewport);
 
 // Exposes the game to the playtest harness. Present in dev and in playtest builds
 // (VITE_PLAYTEST is set only by the harness); absent from the bundle you ship.

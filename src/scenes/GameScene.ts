@@ -5,6 +5,7 @@ import { createGame, isLegalMove, legalMoves, playMove, randomPlayer, startNextR
 import type { GameState, PitIndex, Player, Step } from '../logic/types';
 import { LAYOUT, countPosition, slotPosition } from '../display/boardLayout';
 import { DeadLids } from '../display/deadLids';
+import { syncBoardBackdrop } from '../display/mobileOverlay';
 import { Portrait, TALK_MS } from '../display/portrait';
 import { SowingHand, type HandPose } from '../display/sowingHand';
 import { seedSpots } from '../display/seedLayout';
@@ -195,6 +196,7 @@ export class GameScene extends Phaser.Scene {
     this.saveProgress(this.state);
 
     this.drawBoard();
+    syncBoardBackdrop(this.game, true);
     this.createSlots();
     this.createHud();
     this.createHand();
@@ -206,6 +208,7 @@ export class GameScene extends Phaser.Scene {
       this.aiToken += 1;
       this.ai?.destroy();
       this.ai = null;
+      requestAnimationFrame(() => syncBoardBackdrop(this.game));
     });
 
     this.renderBoard(this.state);
@@ -349,7 +352,7 @@ export class GameScene extends Phaser.Scene {
   /** Back to the menu; the game stays saved, so the menu offers "เล่นต่อ". */
   quitToMenu(): void {
     this.scene.stop(SceneKeys.Pause);
-    this.scene.start(SceneKeys.MainMenu);
+    this.scene.start(SceneKeys.MainMenu, {});
   }
 
   /** Keep the game in progress in localStorage; a finished game leaves no save. */

@@ -1,5 +1,6 @@
-// Draws the browser-tab icon (GDD §8): a wooden bowl with three marbles.
-//   node tools/art/favicon.cjs   →  public/favicon-16.png, public/favicon-32.png
+// Draws the browser-tab and PWA icons (GDD §8): a wooden bowl with three marbles.
+//   node tools/art/favicon.cjs   →  public/favicon-16.png, public/favicon-32.png,
+//                                   public/icon-192.png, public/icon-512.png
 const os = require('node:os');
 const path = require('node:path');
 const P = require(process.env.CODIXEL ?? path.join(os.homedir(), '.claude/skills/codixel/core/pixel.js'));
@@ -63,9 +64,35 @@ const icon = (n) => {
   return b;
 };
 
+let icon32;
 for (const n of [16, 32]) {
   const b = icon(n), e = P.edgeCheck(b);
   if (e.nubs.length + e.strips.length + e.holes.length) throw new Error(`favicon ${n} is not clean`);
   P.save(b, path.join(OUT, `favicon-${n}.png`));
+  if (n === 32) icon32 = b;
 }
-console.log('wrote favicon-16.png and favicon-32.png');
+
+/** Nearest-neighbour upscale of the 32×32 icon centred on a dark maskable PWA tile. */
+const pwaTile = (size, scale) => {
+  const out = new P.Buf(size, size);
+  const bg = [16, 13, 24, 255]; // #100D18
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) out.pset(x, y, bg);
+  const ox = Math.floor((size - 32 * scale) / 2);
+  const oy = Math.floor((size - 32 * scale) / 2);
+  for (let y = 0; y < 32; y++) {
+    for (let x = 0; x < 32; x++) {
+      const col = icon32.get(x, y);
+      if (!col) continue;
+      for (let dy = 0; dy < scale; dy++) {
+        for (let dx = 0; dx < scale; dx++) {
+          out.pset(ox + x * scale + dx, oy + y * scale + dy, col);
+        }
+      }
+    }
+  }
+  return out;
+};
+
+P.save(pwaTile(192, 5), path.join(OUT, 'icon-192.png'));
+P.save(pwaTile(512, 13), path.join(OUT, 'icon-512.png'));
+console.log('wrote favicon-16.png, favicon-32.png, icon-192.png, and icon-512.png');

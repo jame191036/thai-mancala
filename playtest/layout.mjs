@@ -174,6 +174,52 @@ export default [
   background('bg-night'),
   shot('credits'),
 
+  // ── Tutorial: every lesson prompt, success state, input mode, and completion card ──
+  ...go('TutorialScene'),
+  {
+    name: 'tutorial: all 5 lessons (prompt, wrong hint, success) and all 4 input modes',
+    action: 'expect',
+    expect: {
+      expression: `(() => {
+        const s = scene('TutorialScene');
+        const bad = [];
+        for (let i = 0; i < 5; i++) {
+          s.loadLesson(i);
+          for (const m of ${JSON.stringify(INPUT_MODES)}) {
+            game.registry.set('inputMode', m);
+            let r = __layout('TutorialScene');
+            if (r !== 'ok') bad.push('step' + (i + 1) + ':' + m + ':prompt', r);
+          }
+          s.setTutor('normal', s.lesson.stages[0].wrongHint);
+          let r = __layout('TutorialScene');
+          if (r !== 'ok') bad.push('step' + (i + 1) + ':wrongHint', r);
+          if (s.lesson.stages[1]) {
+            s.setTutor('glad', s.lesson.stages[1].prompt);
+            r = __layout('TutorialScene');
+            if (r !== 'ok') bad.push('step' + (i + 1) + ':stage2', r);
+          }
+          s.stepDone = true;
+          s.setTutor('glad', s.lesson.success);
+          s.refreshUi();
+          for (const m of ${JSON.stringify(INPUT_MODES)}) {
+            game.registry.set('inputMode', m);
+            r = __layout('TutorialScene');
+            if (r !== 'ok') bad.push('step' + (i + 1) + ':' + m + ':done', r);
+          }
+        }
+        game.registry.set('inputMode', 'keyboard');
+        s.loadLesson(0);
+        return bad.length ? bad : 'ok';
+      })()`,
+      equals: 'ok',
+    },
+  },
+  shot('tutorial-step1'),
+  run(`scene('TutorialScene').showComplete();`),
+  ...INPUT_MODES.flatMap((m) => [run(`game.registry.set('inputMode', '${m}');`), check(`tutorial complete, ${m}`)]),
+  run(`game.registry.set('inputMode', 'keyboard');`),
+  shot('tutorial-complete'),
+
   // ── Result: every reason, both rulesets, against a person and the AI ──
   ...['singleRound', 'roundLimit', 'cannotFill', 'resigned'].flatMap((reason) => [
     ...go('GameOverScene', result(reason, 'traditional', 'human', 0)),

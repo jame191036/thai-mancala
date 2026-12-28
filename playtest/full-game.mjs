@@ -1,4 +1,4 @@
-import { reachMenu } from './lib/common.mjs';
+import { reachMenu, px } from './lib/common.mjs';
 // Full game (R16, default 3 rounds): rounds end, pits are refilled, dead pits appear,
 // and the game stops at the round limit (or earlier by R15). Played instantly.
 const GS = `scene('GameScene')`;
@@ -66,15 +66,15 @@ export default [
   { name: 'Esc = back to the menu', action: 'press', key: 'Escape' },
   { name: 'menu again', action: 'waitFor', expression: `game.scene.isActive('MainMenuScene')`, timeout: 5000 },
   { name: 'default is 3 rounds', action: 'expect', expect: { expression: `scene('MainMenuScene').rounds`, equals: 3 } },
-  { name: 'open the length dropdown', action: 'click', x: 2 * 218, y: 2 * 132 },
+  { name: 'open the length dropdown', action: 'click', x: px(218), y: px(132) },
   // Objects made during a click only take input from the next frame on: wait a moment.
   { name: 'the list is open', action: 'waitFor', expression: `scene('MainMenuScene').dropdownOpen`, timeout: 1000 },
   { name: 'let the list settle', action: 'wait', ms: 100 },
   { name: 'menu-length-dropdown', action: 'screenshot' },
-  { name: 'pick "เกมเต็ม · 7 รอบ"', action: 'click', x: 2 * 218, y: 2 * 228 },
+  { name: 'pick "เกมเต็ม · 7 รอบ"', action: 'click', x: px(218), y: px(228) },
   { name: 'menu now a 7-round full game', action: 'expect', expect: { expression: `[scene('MainMenuScene').mode, scene('MainMenuScene').rounds]`, equals: ['full', 7] } },
   { name: 'menu-7-rounds', action: 'screenshot' },
-  { name: 'click "เริ่มเกม"', action: 'click', x: 2 * 240, y: 2 * 195 },
+  { name: 'click "เริ่มเกม"', action: 'click', x: px(240), y: px(195) },
   {
     name: 'a 7-round full game starts',
     action: 'waitFor',

@@ -450,6 +450,10 @@ async function runSteps(ctx, steps) {
         await page.waitForTimeout(step.ms ?? 500);
         break;
 
+      case 'resize':
+        await page.setViewportSize({ width: step.width, height: step.height });
+        break;
+
       case 'key':
         await page.keyboard.down(step.key);
         await page.waitForTimeout(step.duration ?? 200);

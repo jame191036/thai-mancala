@@ -138,7 +138,7 @@ export class GameOverScene extends Phaser.Scene {
       };
       this.scene.start(SceneKeys.Game, again);
     } else {
-      this.scene.start(SceneKeys.MainMenu);
+      this.scene.start(SceneKeys.MainMenu, {});
     }
   }
 

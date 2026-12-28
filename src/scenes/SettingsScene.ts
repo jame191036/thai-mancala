@@ -19,7 +19,7 @@ import {
   saveTouchConfirm,
   type Flag,
 } from '../settings';
-import { SceneKeys, type MainMenuData } from '../types/scenes';
+import { SceneKeys, menuPageIndex, type MainMenuData } from '../types/scenes';
 import type { PixelText } from '../display/pixelText';
 import { PromptBar, pGap, pPrompt, pText } from '../ui/promptBar';
 import { TEXT_SIZE, addBackground, addButton, addText, createFocusFrame, frameAround, paintButton } from '../ui/widgets';
@@ -221,7 +221,7 @@ export class SettingsScene extends Phaser.Scene {
 
   private leave(): void {
     audioOf(this).playUi('sfx_ui_back');
-    const data: MainMenuData = { fromPage: 0 };
+    const data: MainMenuData = { fromPage: menuPageIndex(SceneKeys.Settings) };
     this.scene.start(SceneKeys.MainMenu, data);
   }
 }

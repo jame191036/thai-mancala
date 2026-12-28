@@ -1,7 +1,7 @@
 // Live input-mode prompt switching (GDD §3.8.1): prompts swap automatically between
 // mouse, keyboard and gamepad on MainMenuScene and GameScene, and HUD shortcut badges
 // appear for keyboard/gamepad and hide for mouse.
-import { reachMenu } from './lib/common.mjs';
+import { px, reachMenu } from './lib/common.mjs';
 
 const promptsIn = (sceneKey) =>
   `scene('${sceneKey}').children.list.filter((o) => o.texture?.key === 'ui-prompts' && o.visible).map((o) => Number(o.frame.name)).sort((a, b) => a - b)`;
@@ -32,7 +32,7 @@ export default [
   { name: 'release pad', action: 'eval', code: `window.__releasePad(12);` },
   { name: 'wait for release', action: 'wait', ms: 60 },
   { name: 'gamepad prompts shown on menu (padSouth=0, padDpadAll=5)', action: 'expect', expect: { expression: promptsIn('MainMenuScene'), equals: [0, 5] } },
-  { name: 'click switches back to mouse prompts', action: 'click', x: 2 * 150, y: 2 * 53 },
+  { name: 'click switches back to mouse prompts', action: 'click', x: px(150), y: px(53) },
   { name: 'mouse prompt restored on menu', action: 'expect', expect: { expression: promptsIn('MainMenuScene'), equals: [16] } },
 
   // Start GameScene via keyboard shortcut 1 → keyboard mode (HUD shortcuts F=13, P=14 + turn prompts 9,10,11).
@@ -47,6 +47,6 @@ export default [
   { name: 'wait for release', action: 'wait', ms: 60 },
   // Selected pit + gamepad HUD: padSouth(0), padEast(1), padNorth(2), padStart(6)
   { name: 'game shows gamepad prompts for selected pit and HUD', action: 'expect', expect: { expression: promptsIn('GameScene'), equals: [0, 1, 2, 6] } },
-  { name: 'click empty area switches back to mouse (hides HUD shortcut badges)', action: 'click', x: 2 * 240, y: 2 * 50 },
+  { name: 'click empty area switches back to mouse (hides HUD shortcut badges)', action: 'click', x: px(240), y: px(50) },
   { name: 'mouse prompt only in GameScene', action: 'expect', expect: { expression: promptsIn('GameScene'), equals: [16] } },
 ];

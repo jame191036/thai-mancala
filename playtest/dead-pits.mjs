@@ -1,6 +1,6 @@
 // Dead pits on screen: the wooden lids close one by one when the pits are refilled, lie on
 // exactly the engine's dead pits, hide the number, and go away when a pit comes back to life.
-import { reachMenu } from './lib/common.mjs';
+import { reachMenu, px } from './lib/common.mjs';
 
 const GS = `scene('GameScene')`;
 const DEAD = (...pits) => Array.from({ length: 16 }, (_, i) => pits.includes(i));
@@ -49,7 +49,7 @@ export default [
   { name: 'dead-marbles', action: 'screenshot' },
 
   // ── A dead pit cannot be chosen; tapping it shakes its lid ──
-  { name: 'click the dead pit 1', action: 'click', x: 2 * 152, y: 2 * 158 },
+  { name: 'click the dead pit 1', action: 'click', x: px(152), y: px(158) },
   { name: 'nothing was sown', action: 'expect', expect: { expression: `[${GS}.busy, ${GS}.state.round, ${GS}.state.pits[6]]`, equals: [false, 3, 7] } },
   { name: 'the lid is back in place after the shake', action: 'wait', ms: 400 },
   { name: 'lid in place', action: 'expect', expect: { expression: `${GS}.lids.at(1).x`, equals: 152 } },

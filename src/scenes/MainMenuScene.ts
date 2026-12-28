@@ -56,13 +56,13 @@ export const MENU_LAYOUT = {
   speedX: [143, 199, 255, 311, 367],
   startX: 240,
   startY: 195,
-  /** ตั้งค่า / สถิติ / เครดิต (MENU_PAGES) */
-  pagesX: [160, 240, 320],
+  /** สอนเล่น / ตั้งค่า / สถิติ / เครดิต (MENU_PAGES) */
+  pagesX: [105, 195, 285, 375],
   pagesY: 231,
   hintY: 256,
 } as const;
 
-const PAGE_ICONS: readonly UiIcon[] = ['settings', 'stats', 'credits'];
+const PAGE_ICONS: readonly UiIcon[] = ['tutorial', 'settings', 'stats', 'credits'];
 
 /** Small option buttons (choice rows and the bottom row). */
 const CHOICE_STYLE: PixelTextStyle = { size: TEXT_SIZE, color: CSS.cream, padding: { x: 3, y: 0 } };
@@ -226,7 +226,7 @@ export class MainMenuScene extends Phaser.Scene {
         ...CHOICE_STYLE,
         padding: { x: 4, y: 0 },
         padLeft: 22,
-        fixedWidth: 72,
+        fixedWidth: 80,
       })
         .setInteractive({ useHandCursor: true })
         .once('pointerdown', () => openPage(i));
