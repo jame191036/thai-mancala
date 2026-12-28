@@ -6,9 +6,16 @@ const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const ffmpegPath = require('ffmpeg-static');
+const ffmpegPath = (() => {
+  if (process.env.FFMPEG_PATH) return process.env.FFMPEG_PATH;
+  try {
+    return require('ffmpeg-static');
+  } catch {
+    return 'ffmpeg';
+  }
+})();
 
-if (!ffmpegPath) throw new Error('ffmpeg-static binary not found');
+if (!ffmpegPath) throw new Error('ffmpeg binary not found (install ffmpeg or run with ffmpeg-static)');
 
 const OUT_DIR = path.join(__dirname, '../../public/assets/audio');
 const TMP_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'makkhum-audio-'));
