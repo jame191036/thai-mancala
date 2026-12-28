@@ -4,6 +4,7 @@
  * the screens only need re-skinning, not rewriting. All text is PixelText (GDD §10).
  */
 import type Phaser from 'phaser';
+import { BASE_WIDTH, MAX_WIDTH } from '../display/integerScale';
 import { CSS } from '../display/palette';
 import { TEXT_SIZE, addPixelText, type PixelText } from '../display/pixelText';
 import { attachButtonIcon, type UiIcon } from '../display/uiIcons';
@@ -15,15 +16,15 @@ export function addText(scene: Phaser.Scene, x: number, y: number, text: string,
   return addPixelText(scene, x, y, text, { size, color, bold });
 }
 
-/** The picture behind a menu screen: `bg-yard` (title, menu) or `bg-night` (pages full of text). Call it first. */
+/** The picture behind a menu screen: `bg-yard` or `bg-night` (720×270, centred on the 480-wide core). */
 export function addBackground(scene: Phaser.Scene, key: 'bg-yard' | 'bg-night'): void {
-  scene.add.image(0, 0, key).setOrigin(0);
+  scene.add.image((BASE_WIDTH - MAX_WIDTH) / 2, 0, key).setOrigin(0);
 }
 
-/** The logo with its top edge at `y`, centred on whole pixels (its width is odd). */
+/** The logo with its top edge at `y`, centred on whole pixels in the 480-wide core (its width is odd). */
 export function addLogo(scene: Phaser.Scene, key: 'logo' | 'logo-small', y: number): Phaser.GameObjects.Image {
   const logo = scene.add.image(0, y, key).setOrigin(0);
-  return logo.setX(Math.round((scene.scale.width - logo.width) / 2));
+  return logo.setX(Math.round((BASE_WIDTH - logo.width) / 2));
 }
 
 export interface ButtonOptions {

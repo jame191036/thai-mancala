@@ -47,9 +47,11 @@ export function syncBoardBackdrop(game: Phaser.Game, forceShow?: boolean): void 
   const rect = game.canvas?.getBoundingClientRect();
   if (!rect || rect.width <= 0 || rect.height <= 0) return;
 
-  // bamboo-wide.png is 960×270 = 2× canvas width with the 480×270 board centred at 240..720.
-  backdrop.style.backgroundSize = `${rect.width * 2}px ${rect.height}px`;
-  backdrop.style.backgroundPosition = `${rect.left - rect.width / 2}px ${rect.top}px`;
+  // bamboo-wide.png is 960×270 centred on the 480-wide core regardless of canvas width (480..720).
+  const scale = rect.height / 270;
+  const bgW = 960 * scale;
+  backdrop.style.backgroundSize = `${bgW}px ${rect.height}px`;
+  backdrop.style.backgroundPosition = `${rect.left + (rect.width - bgW) / 2}px ${rect.top}px`;
 }
 
 /**

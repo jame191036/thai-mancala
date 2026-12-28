@@ -2,8 +2,10 @@ import Phaser from 'phaser';
 import { audioOf, isAnySoundOn, toggleAllSound } from '../audio/sound';
 import type { Mood } from '../characters';
 import { LAYOUT, countPosition, slotPosition } from '../display/boardLayout';
+import { BASE_HEIGHT, BASE_WIDTH, MAX_WIDTH } from '../display/integerScale';
 import { syncBoardBackdrop } from '../display/mobileOverlay';
 import { COLORS, CSS, PLAYER_COLOR, PLAYER_CSS } from '../display/palette';
+import { setupViewport, type ViewportEdges } from '../display/viewport';
 import { TEXT_SIZE, addPixelText, digits, type PixelText } from '../display/pixelText';
 import { FACES_TEXTURE, faceFrame } from '../display/portrait';
 import { seedSpots } from '../display/seedLayout';
@@ -111,6 +113,7 @@ export class TutorialScene extends Phaser.Scene {
   private completeButtons: PixelText[] = [];
   private completeIcons: Phaser.GameObjects.Image[] = [];
   private completeFocusFrame!: Phaser.GameObjects.NineSlice;
+  private edges!: ViewportEdges;
 
   constructor() {
     super(SceneKeys.Tutorial);
@@ -157,10 +160,15 @@ export class TutorialScene extends Phaser.Scene {
     this.touchConfirm = loadTouchConfirm(this.registry) === 'double';
     this.boardStyle = loadBoardStyle(this.registry);
 
+    this.edges = setupViewport(this, (e) => {
+      this.edges = e;
+      this.layoutEdgeHud();
+    });
     this.drawBoard();
     syncBoardBackdrop(this.game, true);
     this.createSlots();
     this.createHud();
+    this.layoutEdgeHud();
     this.createCompletionOverlay();
     this.hand = new SowingHand(this, this.boardStyle === 'hand', false);
     this.setupInput();
@@ -288,7 +296,7 @@ export class TutorialScene extends Phaser.Scene {
 
   private drawBoard(): void {
     const { board } = LAYOUT;
-    this.add.image(0, 0, 'bamboo').setOrigin(0);
+    this.add.image(-240, 0, 'bamboo').setOrigin(0);
     this.add.image(board.x, board.y, 'board').setOrigin(0);
     this.piles = new SeedPiles(this);
   }
@@ -407,14 +415,36 @@ export class TutorialScene extends Phaser.Scene {
       this.targetMarker,
     );
 
-    this.promptBar = new PromptBar(this, this.scale.width / 2, L.hintY, { color: CSS.cream, outline: CSS.textEdge, depth: 35 });
+    this.promptBar = new PromptBar(this, BASE_WIDTH / 2, L.hintY, { color: CSS.cream, outline: CSS.textEdge, depth: 35 });
     watchInputMode(this, () => this.refreshPromptBar());
+  }
+
+  /** Align edge-anchored HUD controls and speech box width to the dynamic canvas edges. */
+  private layoutEdgeHud(): void {
+    const { left, right } = this.edges;
+    const panelLeft = left + 48;
+    const panelW = Math.max(422, right - 10 - panelLeft);
+    this.tutorFace.setX(left + 8);
+    this.headerText.setX(left + 12);
+    this.speechPanel.setPosition(Math.round(panelLeft + panelW / 2), TUTORIAL_LAYOUT.speechY).setSize(panelW, 32);
+    this.speechText.setX(panelLeft + 8);
+
+    const exitRight = right - 36;
+    this.exitButton.setX(exitRight);
+    this.exitIcon.setX(Math.round(exitRight - this.exitButton.width - 3 - UI_ICON_FRAME / 2));
+    this.soundButton.setX(right - 20);
+
+    this.p1Label.setX(left + 12);
+    const skipRight = right - 12;
+    this.skipStepButton.setX(skipRight);
+    this.skipStepIcon.setX(Math.round(skipRight - this.skipStepButton.width - 3 - UI_ICON_FRAME / 2));
   }
 
   private createCompletionOverlay(): void {
     const L = TUTORIAL_LAYOUT;
-    const { width, height } = this.scale;
-    const dim = this.add.rectangle(width / 2, height / 2, width, height, 0x000000, 0.68).setDepth(30).setInteractive();
+    const width = BASE_WIDTH;
+    const height = BASE_HEIGHT;
+    const dim = this.add.rectangle(width / 2, height / 2, MAX_WIDTH, height, 0x000000, 0.68).setDepth(30).setInteractive();
     const panel = addPanel(this, width / 2, 132, 356, 192, 'panel').setDepth(31);
     const face = this.add.image(width / 2, 57, FACES_TEXTURE, faceFrame('hard', 'glad')).setDepth(32);
     const title = addPixelText(this, width / 2, 99, 'เรียนจบทั้ง 5 ขั้นแล้ว!', {

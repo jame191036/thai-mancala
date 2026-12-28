@@ -7,6 +7,7 @@ import { LAYOUT, countPosition, slotPosition } from '../display/boardLayout';
 import { DeadLids } from '../display/deadLids';
 import { syncBoardBackdrop } from '../display/mobileOverlay';
 import { Portrait, TALK_MS } from '../display/portrait';
+import { setupViewport, type ViewportEdges } from '../display/viewport';
 import { SowingHand, type HandPose } from '../display/sowingHand';
 import { seedSpots } from '../display/seedLayout';
 import { FLYING_FRAME, SEEDS_TEXTURE, SEED_ORIGIN, SeedPiles } from '../display/seedPiles';
@@ -134,6 +135,7 @@ export class GameScene extends Phaser.Scene {
   private pauseIcon!: Phaser.GameObjects.Image;
   private pausePrompt!: Phaser.GameObjects.Image;
   private hudObjects = new Set<Phaser.GameObjects.GameObject>();
+  private edges!: ViewportEdges;
   /** Set once the game is over, so the pause menu can no longer open. */
   private finished = false;
   private pending = new Set<() => void>();
@@ -195,6 +197,10 @@ export class GameScene extends Phaser.Scene {
       });
     this.saveProgress(this.state);
 
+    this.edges = setupViewport(this, (e) => {
+      this.edges = e;
+      this.layoutHudButtons();
+    });
     this.drawBoard();
     syncBoardBackdrop(this.game, true);
     this.createSlots();
@@ -377,7 +383,7 @@ export class GameScene extends Phaser.Scene {
 
   private drawBoard(): void {
     const { board } = LAYOUT;
-    this.add.image(0, 0, 'bamboo').setOrigin(0);
+    this.add.image(-240, 0, 'bamboo').setOrigin(0);
     this.add.image(board.x, board.y, 'board').setOrigin(0);
     this.piles = new SeedPiles(this);
     this.lids = new DeadLids(this);
@@ -886,8 +892,13 @@ export class GameScene extends Phaser.Scene {
     this.refreshPitStyles();
   }
 
-  /** Position the speed & pause icons + keyboard/gamepad shortcut prompts. */
+  /** Position corner HUD elements and speed / pause icons + shortcut prompts for the current viewport width. */
   private layoutHudButtons(): void {
+    const { left, right: edgeRight } = this.edges;
+    this.portrait?.setAnchor(left + 8, 3, left + 10, 51);
+    this.p2Label.setX(this.portrait ? left + 46 : left + 12);
+    this.p1Label.setX(left + 12);
+
     const mode = getInputMode(this);
     const showKey = mode === 'keyboard' || mode === 'gamepad';
     const place = (
@@ -907,9 +918,10 @@ export class GameScene extends Phaser.Scene {
       btn.setX(right);
       icon.setPosition(Math.round(right - btn.width - 3 - UI_ICON_FRAME / 2), btn.y + ICON_TEXT_DY);
     };
-    // Leave room at x 452..468 for the 16×16 speaker mute button.
-    place(this.speedButton, this.speedIcon, this.speedPrompt, PROMPT_INDEX[mode === 'gamepad' ? 'padNorth' : 'keyF'], 448);
-    place(this.pauseButton, this.pauseIcon, this.pausePrompt, PROMPT_INDEX[mode === 'gamepad' ? 'padStart' : 'keyP'], 468);
+    // Leave room on the far right for the 16×16 speaker mute button.
+    place(this.speedButton, this.speedIcon, this.speedPrompt, PROMPT_INDEX[mode === 'gamepad' ? 'padNorth' : 'keyF'], edgeRight - 32);
+    place(this.pauseButton, this.pauseIcon, this.pausePrompt, PROMPT_INDEX[mode === 'gamepad' ? 'padStart' : 'keyP'], edgeRight - 12);
+    this.soundButton.setX(edgeRight - 20);
     this.soundButton.setTexture(UI_ICONS_TEXTURE, UI_ICON_INDEX[isAnySoundOn(this) ? 'soundOn' : 'soundOff']);
   }
 

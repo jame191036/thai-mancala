@@ -8,6 +8,7 @@
  */
 import type Phaser from 'phaser';
 import { audioOf } from '../audio/sound';
+import { BASE_HEIGHT, BASE_WIDTH, MAX_WIDTH } from '../display/integerScale';
 import { COLORS, CSS } from '../display/palette';
 import { TEXT_SIZE, addPixelText, type PixelText } from '../display/pixelText';
 import { addPanel, attachPanel, syncPanel } from '../display/uiPanel';
@@ -79,8 +80,11 @@ export class Dropdown<T> {
     if (this.isOpen) return;
     audioOf(this.scene).playUi('sfx_ui_click');
     const { x, y, width, values, labelOf } = this.cfg;
-    const { width: w, height: h } = this.scene.scale;
-    this.blocker = this.scene.add.rectangle(0, 0, w, h, 0x000000, 0.001).setOrigin(0).setDepth(DEPTH - 2).setInteractive();
+    this.blocker = this.scene.add
+      .rectangle((BASE_WIDTH - MAX_WIDTH) / 2, 0, MAX_WIDTH, BASE_HEIGHT, 0x000000, 0.001)
+      .setOrigin(0)
+      .setDepth(DEPTH - 2)
+      .setInteractive();
     this.blocker.on('pointerdown', () => this.close());
     const listH = values.length * DROPDOWN_ROW_H + 6;
     const listCenterY = y + DROPDOWN_ROW_H / 2 + (values.length * DROPDOWN_ROW_H) / 2;

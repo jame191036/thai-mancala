@@ -93,7 +93,7 @@
 
 ## Beta
 
-- [x] **AC-UI1** (อัปเดต 2026-12-28 เป็น Fit 16:9 + `image-rendering: pixelated`) แคนวาสฐาน `480×270` ขยายเต็มพื้นที่สูงสุดโดยรักษาสัดส่วน `16:9` บนทุกอุปกรณ์ (เช่น `844×390` → `693×390`, `1280×720` → `1280×720`, `1920×1080` → `1920×1080`, `1366×657` → `1168×657`; ตรวจใน `tests/integerScale.test.ts`, `playtest/scale.mjs`, `playtest/touch/double-tap.mjs`)
+- [x] **AC-UI1** (อัปเดต 2026-12-28 เป็น Dynamic Width `480–720 × 270` + Fit + `image-rendering: pixelated`) จอ 16:9 ใช้ `480×270` เต็มขอบ (`1280×720` → `1280×720`) ส่วนจอมือถือแนวนอนกว้างขยายความกว้างแคนวาสเต็มขอบถึงสูงสุด `720×270` (เช่น `844×390` → `584×270` แสดง `844×390`, `844×340` → `670×270` แสดง `844×340`; ตรวจใน `tests/integerScale.test.ts`, `playtest/scale.mjs`, `playtest/touch/double-tap.mjs`, `playtest/touch/rotate-pause.mjs`)
 - [x] **AC-UI2** พื้นที่แตะของทุกหลุมอย่างน้อย 44×44 base px (`tests/boardLayout.test.ts`: 44×46 base px ไม่ซ้อนกัน)
 - [x] **AC-UI5** หมุนเป็นแนวตั้งแล้วมีหน้าจอ "หมุนเครื่องเป็นแนวนอน" และเกม pause หมุนกลับแล้วเล่นต่อได้ (`tests/integerScale.test.ts`, `playtest/touch/rotate-pause.mjs`)
 - [x] **AC-UI6** เปิดเกมถึง MainMenu ภายใน 3 s บนเดสก์ท็อป (`playtest/scale.mjs`, `playtest/menu-routes.mjs` วัดได้ ~150 ms)

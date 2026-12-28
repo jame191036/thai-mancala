@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import { audioOf } from '../audio/sound';
+import { BASE_HEIGHT, BASE_WIDTH, MAX_WIDTH } from '../display/integerScale';
 import { COLORS, CSS } from '../display/palette';
+import { setupViewport } from '../display/viewport';
 import { TEXT_SIZE, addPixelText, type PixelText } from '../display/pixelText';
 import { attachButtonIcon, type UiIcon } from '../display/uiIcons';
 import { addPanel, attachPanel, setPanelVisible } from '../display/uiPanel';
@@ -43,8 +45,9 @@ export class PauseScene extends Phaser.Scene {
 
   create(data: PauseSceneData = {}): void {
     this.focus = 0;
-    const { width, height } = this.scale;
-    this.add.rectangle(0, 0, width, height, COLORS.background, 0.75).setOrigin(0).setInteractive();
+    setupViewport(this);
+    const width = BASE_WIDTH;
+    this.add.rectangle((BASE_WIDTH - MAX_WIDTH) / 2, 0, MAX_WIDTH, BASE_HEIGHT, COLORS.background, 0.75).setOrigin(0).setInteractive();
     addPanel(this, width / 2, 130, 226, 172, 'panel');
     addPixelText(this, width / 2, 70, 'พักเกม', { size: 18, color: CSS.gold, bold: true });
 

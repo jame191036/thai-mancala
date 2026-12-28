@@ -80,8 +80,8 @@ const go = (key, data = {}) => {
 };
 const check = (what, key = now) => ({ name: what, action: 'expect', expect: { expression: `__layout('${key}')`, equals: 'ok' } });
 const run = (code) => ({ name: 'set up', action: 'eval', code });
-/** The picture behind everything on a menu screen. */
-const background = (key) => ({ name: `${now}: background ${key}`, action: 'expect', expect: { expression: `(() => { const o = scene('${now}').children.list[0]; return [o.texture?.key, o.x, o.y, o.width, o.height]; })()`, equals: [key, 0, 0, 480, 270] } });
+/** The wide (720×270) picture behind a menu screen, centred on the 480-wide core. */
+const background = (key) => ({ name: `${now}: background ${key}`, action: 'expect', expect: { expression: `(() => { const o = scene('${now}').children.list[0]; return [o.texture?.key, o.x, o.y, o.width, o.height]; })()`, equals: [key, -120, 0, 720, 270] } });
 const shot = (name) => ({ name, action: 'screenshot' });
 
 const RECORDS = { maxCapture: [88, 88], maxRelay: [88, 88] };

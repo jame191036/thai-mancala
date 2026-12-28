@@ -1,9 +1,11 @@
 import Phaser from 'phaser';
 import { audioOf, isAnySoundOn, toggleAllSound } from '../audio/sound';
+import { BASE_WIDTH } from '../display/integerScale';
 import { requestMobileFullscreen } from '../display/mobileOverlay';
 import { CSS } from '../display/palette';
 import { TitleDemo } from '../display/titleDemo';
 import { UI_ICONS_TEXTURE, UI_ICON_INDEX, addUiIcon } from '../display/uiIcons';
+import { setupViewport } from '../display/viewport';
 import { setInputMode } from '../input/inputMode';
 import { REDUCED_MOTION, loadFlag } from '../settings';
 import { SceneKeys } from '../types/scenes';
@@ -26,7 +28,7 @@ export class TitleScene extends Phaser.Scene {
 
   create(): void {
     this.leaving = false;
-    const { width } = this.scale;
+    const width = BASE_WIDTH;
     const still = loadFlag(this.registry, REDUCED_MOTION);
 
     addBackground(this, 'bg-yard');
@@ -45,6 +47,8 @@ export class TitleScene extends Phaser.Scene {
         const on = toggleAllSound(this);
         soundBtn.setTexture(UI_ICONS_TEXTURE, UI_ICON_INDEX[on ? 'soundOn' : 'soundOff']);
       });
+    const edges = setupViewport(this, (e) => soundBtn.setX(e.left + 20));
+    soundBtn.setX(edges.left + 20);
 
     // Any pointer (except the mute icon), key or gamepad button starts the menu.
     // A pad that only now becomes visible reports "connected", so that counts too.

@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import { audioOf } from '../audio/sound';
+import { BASE_WIDTH } from '../display/integerScale';
 import { CSS, PLAYER_CSS } from '../display/palette';
+import { setupViewport } from '../display/viewport';
 import { TEXT_SIZE, addPixelText, type PixelText } from '../display/pixelText';
 import { Portrait } from '../display/portrait';
 import { attachButtonIcon, type UiIcon } from '../display/uiIcons';
@@ -53,7 +55,8 @@ export class GameOverScene extends Phaser.Scene {
     this.buttons.clear();
 
     const names = playerNames(data.opponent);
-    const { width } = this.scale;
+    const width = BASE_WIDTH;
+    const edges = setupViewport(this, (e) => this.portrait?.setAnchor(e.left + 16, 10, e.left + 18, 58));
     const text = (y: number, s: string, size: number, color: string, bold = true) =>
       addPixelText(this, width / 2, y, s, { size, color, bold });
 
@@ -71,7 +74,7 @@ export class GameOverScene extends Phaser.Scene {
 
     this.portrait = null;
     if (data.opponent !== 'human') {
-      this.portrait = new Portrait(this, data.opponent, { x: 16, y: 10, bubble: { x: 18, y: 58 }, still: loadFlag(this.registry, REDUCED_MOTION) });
+      this.portrait = new Portrait(this, data.opponent, { x: edges.left + 16, y: 10, bubble: { x: edges.left + 18, y: 58 }, still: loadFlag(this.registry, REDUCED_MOTION) });
       this.portrait.say(data.winner === null ? 'draw' : data.winner === AI_PLAYER ? 'win' : 'lose');
     }
 

@@ -1,16 +1,33 @@
 /**
- * Viewport scaling for the 480×270 pixel-art canvas (GDD §10).
+ * Dynamic-width Fit viewport scaling for the pixel-art canvas (GDD §10).
  *
- * The canvas backing store stays at the base resolution (480×270). `computeFitScale` fills
- * the available viewport as tightly as possible while preserving the exact 16:9 aspect ratio
- * (no stretching or cropping), and CSS `image-rendering: pixelated` keeps pixel edges crisp
- * across both desktop and mobile screens.
+ * The canvas backing height stays fixed at 270 game pixels, while its width expands cleanly
+ * from 480 (16:9) up to 720 (2.67:1) to fill ultrawide phones edge-to-edge (including
+ * iPhone Safari with its URL bar). Every scene keeps its 480×270 core centred via camera
+ * scroll (`-extraX`), while backgrounds fill the full width and corner HUD controls anchor
+ * to the dynamic edges.
  *
  * Pure functions: no DOM or Phaser access, so they are unit-testable.
  */
 
 export const BASE_WIDTH = 480;
 export const BASE_HEIGHT = 270;
+export const MAX_WIDTH = 720;
+
+export interface DynamicViewport {
+  /** Backing canvas width in game pixels (even integer in [baseWidth, maxWidth]). */
+  width: number;
+  /** Backing canvas height in game pixels (always baseHeight = 270). */
+  height: number;
+  /** Extra game pixels revealed on each side of the 480-wide core (`(width - baseWidth) / 2`). */
+  extraX: number;
+  /** CSS pixels per game pixel, for `game.scale.setZoom()`. */
+  zoom: number;
+  /** Displayed CSS width (`width * zoom`). */
+  displayWidth: number;
+  /** Displayed CSS height (`height * zoom`). */
+  displayHeight: number;
+}
 
 export interface FitScale {
   /** CSS pixels per game pixel, for `game.scale.setZoom()`. */
@@ -32,9 +49,35 @@ export interface IntegerScale {
 const EPSILON = 1e-6;
 
 /**
- * Largest zoom that fits `baseWidth × baseHeight` inside `viewWidthCss × viewHeightCss`
- * while keeping the exact aspect ratio. Never returns <= 0.
+ * Compute the dynamic game canvas size (480..720 × 270) and zoom that fill the available
+ * viewport as tightly as possible without stretching pixels or clipping the 480×270 core.
+ * Standard 16:9 screens produce the exact classic 480×270 size (`extraX = 0`).
  */
+export function computeDynamicViewport(
+  viewWidthCss: number,
+  viewHeightCss: number,
+  baseWidth = BASE_WIDTH,
+  baseHeight = BASE_HEIGHT,
+  maxWidth = MAX_WIDTH,
+): DynamicViewport {
+  const w = Number.isFinite(viewWidthCss) && viewWidthCss > 0 ? viewWidthCss : baseWidth;
+  const h = Number.isFinite(viewHeightCss) && viewHeightCss > 0 ? viewHeightCss : baseHeight;
+  const rawWidth = baseHeight * (w / h);
+  // Even integer so `extraX = (width - baseWidth) / 2` is always a whole pixel (crisp scroll).
+  const even = Math.floor((rawWidth + EPSILON) / 2) * 2;
+  const width = Math.max(baseWidth, Math.min(maxWidth, even));
+  const zoom = Math.min(w / width, h / baseHeight);
+  return {
+    width,
+    height: baseHeight,
+    extraX: (width - baseWidth) / 2,
+    zoom,
+    displayWidth: width * zoom,
+    displayHeight: baseHeight * zoom,
+  };
+}
+
+/** Fixed-aspect Fit scale (kept for unit tests and reference). */
 export function computeFitScale(
   viewWidthCss: number,
   viewHeightCss: number,

@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import { preloadAllAudio } from '../audio/sound';
 import { loadGameFont } from '../display/fonts';
+import { BASE_HEIGHT, BASE_WIDTH } from '../display/integerScale';
+import { setupViewport } from '../display/viewport';
 import { LID_FRAME, LID_TEXTURE } from '../display/deadLids';
 import { FACES_TEXTURE, FACE_FRAME } from '../display/portrait';
 import { HAND_FRAME, HAND_TEXTURE } from '../display/sowingHand';
@@ -16,7 +18,9 @@ export class PreloaderScene extends Phaser.Scene {
   }
 
   preload(): void {
-    const { width, height } = this.scale;
+    setupViewport(this);
+    const width = BASE_WIDTH;
+    const height = BASE_HEIGHT;
     const barWidth = width * 0.5;
     this.add.rectangle(width / 2, height / 2, barWidth + 4, 12).setStrokeStyle(1, 0xffffff);
     const bar = this.add.rectangle(width / 2 - barWidth / 2, height / 2, 0, 8, 0xffffff).setOrigin(0, 0.5);
@@ -25,7 +29,7 @@ export class PreloaderScene extends Phaser.Scene {
     });
 
     // Pixel art, drawn by tools/art/ (GDD §8).
-    this.load.image('bamboo', 'assets/bamboo.png');
+    this.load.image('bamboo', 'assets/bamboo-wide.png');
     this.load.image('board', 'assets/board.png');
     this.load.image('bg-night', 'assets/bg-night.png');
     this.load.image('bg-yard', 'assets/bg-yard.png');

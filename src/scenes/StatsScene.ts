@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import { audioOf } from '../audio/sound';
+import { BASE_WIDTH } from '../display/integerScale';
 import { CSS } from '../display/palette';
+import { setupViewport } from '../display/viewport';
 import { addPixelText, digits, type PixelText } from '../display/pixelText';
 import { onKeyDown } from '../input/keys';
 import { onPadAction } from '../input/gamepad';
@@ -49,7 +51,8 @@ export class StatsScene extends Phaser.Scene {
     this.confirmingClear = false;
     this.buttons.clear();
     this.cells = [];
-    const { width } = this.scale;
+    setupViewport(this);
+    const width = BASE_WIDTH;
 
     addBackground(this, 'bg-night');
     addText(this, width / 2, 11, 'สถิติ', 18, CSS.gold);

@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import { audioOf } from '../audio/sound';
+import { BASE_WIDTH } from '../display/integerScale';
 import { CSS } from '../display/palette';
+import { setupViewport } from '../display/viewport';
 import { onKeyDown } from '../input/keys';
 import { onPadAction } from '../input/gamepad';
 import { SceneKeys, menuPageIndex, type MainMenuData } from '../types/scenes';
@@ -21,7 +23,8 @@ export class CreditsScene extends Phaser.Scene {
   }
 
   create(): void {
-    const { width } = this.scale;
+    setupViewport(this);
+    const width = BASE_WIDTH;
     const line = (y: number, s: string, color: string = CSS.cream, size = TEXT_SIZE, bold = false) => addText(this, width / 2, y, s, size, color, bold);
 
     addBackground(this, 'bg-night');

@@ -89,6 +89,17 @@ export class Portrait {
     this.setMood('normal');
   }
 
+  /** Reposition the face and speech bubble (e.g. when the dynamic viewport widens). */
+  setAnchor(x: number, y: number, bubbleX: number, bubbleY: number): void {
+    this.opts.x = x;
+    this.opts.y = y;
+    this.opts.bubble.x = bubbleX;
+    this.opts.bubble.y = bubbleY;
+    this.face.setPosition(x, y);
+    this.text.setPosition(bubbleX, bubbleY);
+    if (this.text.visible) this.drawBox();
+  }
+
   /** End the hop where it was going (tweens were killed). */
   settle(): void {
     this.scene.tweens.killTweensOf([this.box, this.text]);

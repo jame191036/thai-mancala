@@ -3,9 +3,11 @@ import { audioOf, isAnySoundOn, toggleAllSound } from '../audio/sound';
 import { FULL_GAME_ROUND_OPTIONS } from '../logic/rules';
 import type { GameMode, Ruleset } from '../logic/types';
 import { CSS } from '../display/palette';
+import { BASE_WIDTH } from '../display/integerScale';
 import { TEXT_SIZE, addPixelText, type PixelText, type PixelTextStyle } from '../display/pixelText';
-import { UI_ICONS_TEXTURE, UI_ICON_INDEX, addUiIcon, attachButtonIcon, type UiIcon } from '../display/uiIcons';
-import { attachPanel } from '../display/uiPanel';
+import { UI_ICONS_TEXTURE, UI_ICON_FRAME, UI_ICON_INDEX, addUiIcon, attachButtonIcon, type UiIcon } from '../display/uiIcons';
+import { attachPanel, syncPanel } from '../display/uiPanel';
+import { setupViewport, type ViewportEdges } from '../display/viewport';
 import { onKeyDown } from '../input/keys';
 import { onPadAction, type PadAction } from '../input/gamepad';
 import { PromptBar, pGap, pPrompt, pText } from '../ui/promptBar';
@@ -138,7 +140,7 @@ export class MainMenuScene extends Phaser.Scene {
     this.focusRow = 'start';
     this.focusCol = 0;
     const L = MENU_LAYOUT;
-    const { width } = this.scale;
+    const width = BASE_WIDTH;
 
     addBackground(this, 'bg-yard');
     addLogo(this, 'logo-small', L.logoY);
@@ -160,6 +162,8 @@ export class MainMenuScene extends Phaser.Scene {
         this.scene.start(SceneKeys.Game, { resume: saved });
       }
     };
+    let continueBtn: PixelText | null = null;
+    let continueIcon: Phaser.GameObjects.Image | null = null;
     if (saved) {
       const s = saved.state;
       const info = s.mode === 'full' ? `รอบ ${s.round}/${s.maxRounds}` : 'เกมสั้น';
@@ -173,10 +177,22 @@ export class MainMenuScene extends Phaser.Scene {
         .setInteractive({ useHandCursor: true })
         .once('pointerdown', resume);
       attachPanel(this, b, 'active');
-      attachButtonIcon(this, b, 'play');
+      continueIcon = attachButtonIcon(this, b, 'play');
+      continueBtn = b;
       this.rows.push({ id: 'continue', items: [b], activate: resume });
       this.input.keyboard?.once('keydown-C', resume);
     }
+
+    const alignEdges = (e: ViewportEdges) => {
+      soundBtn.setX(e.left + 20);
+      if (continueBtn) {
+        continueBtn.setX(e.right - 10);
+        syncPanel(continueBtn);
+        continueIcon?.setX(Math.round(continueBtn.x - continueBtn.width + 4 + UI_ICON_FRAME / 2));
+        if (this.focusRow === 'continue' && this.focusFrame) frameAround(this.focusFrame, continueBtn);
+      }
+    };
+    alignEdges(setupViewport(this, alignEdges));
 
     // ── Opponent ──
     this.choiceRow('opponent', 'เล่นกับ:', L.opponentY, L.opponentX, 64, OPPONENTS, (o) => OPPONENT_LABEL[o], () => this.opponent, (o) => {

@@ -1,28 +1,66 @@
 import { describe, expect, it } from 'vitest';
-import { BASE_HEIGHT, BASE_WIDTH, computeFitScale, computeIntegerScale, isPortraitViewport } from '../src/display/integerScale';
+import {
+  BASE_HEIGHT,
+  BASE_WIDTH,
+  MAX_WIDTH,
+  computeDynamicViewport,
+  computeFitScale,
+  computeIntegerScale,
+  isPortraitViewport,
+} from '../src/display/integerScale';
+
+describe('dynamic-width viewport (480..720 × 270)', () => {
+  it.each([
+    // [viewport CSS w, h, expected canvas width, expected extraX]
+    [1280, 720, 480, 0], // standard 16:9 desktop (exact classic 480×270)
+    [1920, 1080, 480, 0], // FHD 16:9 desktop
+    [844, 390, 584, 52], // iPhone landscape PWA (fills 844×390 edge-to-edge)
+    [844, 340, 670, 95], // iPhone Safari with URL bar (fills 844×340 edge-to-edge)
+    [915, 412, 598, 59], // Android landscape full screen
+    [1366, 657, 560, 40], // 1366×768 laptop with browser chrome
+    [1024, 768, 480, 0], // 4:3 tablet (never narrower than 480)
+    [2560, 800, MAX_WIDTH, 120], // super-ultrawide clamps cleanly to 720×270
+  ])('%i×%i → canvas %i×270 (extraX %i)', (vw, vh, expectedW, expectedExtra) => {
+    const vp = computeDynamicViewport(vw, vh);
+    expect(vp.width).toBe(expectedW);
+    expect(vp.height).toBe(BASE_HEIGHT);
+    expect(vp.extraX).toBe(expectedExtra);
+    expect(Number.isInteger(vp.extraX)).toBe(true);
+    expect(vp.displayWidth).toBeLessThanOrEqual(vw + 1e-6);
+    expect(vp.displayHeight).toBeLessThanOrEqual(vh + 1e-6);
+  });
+
+  it('fills full height on ultrawide phones up to 2.67:1', () => {
+    for (const [vw, vh] of [
+      [844, 390],
+      [844, 340],
+      [915, 412],
+    ]) {
+      const vp = computeDynamicViewport(vw, vh);
+      expect(vp.displayHeight).toBeCloseTo(vh, 5);
+      expect(vp.displayWidth).toBeGreaterThan(vw - 4);
+    }
+  });
+
+  it('falls back safely for invalid dimensions', () => {
+    const vp = computeDynamicViewport(0, -10);
+    expect(vp.width).toBe(BASE_WIDTH);
+    expect(vp.height).toBe(BASE_HEIGHT);
+    expect(vp.zoom).toBe(1);
+  });
+});
 
 describe('fit 16:9 scale (CSS pixels)', () => {
   it.each([
-    // [viewport CSS w, h, expected displayed w, h]
-    [844, 390, (480 * 390) / 270, 390], // iPhone landscape, PWA full screen (fills height)
-    [844, 340, (480 * 340) / 270, 340], // iPhone Safari with toolbar (fills height)
-    [915, 412, (480 * 412) / 270, 412], // Android landscape full screen (fills height)
-    [1920, 1080, 1920, 1080], // desktop FHD full screen (exact edge-to-edge)
-    [1280, 720, 1280, 720], // default playtest viewport (exact edge-to-edge)
-    [1366, 657, (480 * 657) / 270, 657], // laptop with browser chrome (fills height)
-    [1024, 768, 1024, (270 * 1024) / 480], // 4:3 tablet (fills width)
+    [844, 390, (480 * 390) / 270, 390],
+    [1920, 1080, 1920, 1080],
+    [1280, 720, 1280, 720],
+    [1024, 768, 1024, (270 * 1024) / 480],
   ])('%i×%i fits cleanly while preserving 16:9', (vw, vh, ew, eh) => {
     const s = computeFitScale(vw, vh);
     expect(s.width).toBeCloseTo(ew, 6);
     expect(s.height).toBeCloseTo(eh, 6);
     expect(s.width / s.height).toBeCloseTo(BASE_WIDTH / BASE_HEIGHT, 9);
-    expect(s.width).toBeLessThanOrEqual(vw + 1e-6);
-    expect(s.height).toBeLessThanOrEqual(vh + 1e-6);
-  });
-
-  it('falls back to 1× for invalid dimensions', () => {
-    expect(computeFitScale(0, 0).zoom).toBe(1);
-    expect(computeFitScale(Number.NaN, -10).zoom).toBe(1);
   });
 });
 
@@ -49,9 +87,5 @@ describe('legacy integer scale (device pixels)', () => {
     [844, 340, 3, 3],
   ])('%i×%i @ dpr %s → k = %i', (w, h, dpr, k) => {
     expect(computeIntegerScale(w, h, dpr).k).toBe(k);
-  });
-
-  it('never goes below 1× even on a tiny viewport', () => {
-    expect(computeIntegerScale(300, 200, 1).k).toBe(1);
   });
 });

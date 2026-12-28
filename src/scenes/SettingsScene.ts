@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import { audioOf } from '../audio/sound';
+import { BASE_WIDTH } from '../display/integerScale';
 import { CSS } from '../display/palette';
+import { setupViewport } from '../display/viewport';
 import { onKeyDown } from '../input/keys';
 import { onPadAction, type PadAction } from '../input/gamepad';
 import {
@@ -76,7 +78,8 @@ export class SettingsScene extends Phaser.Scene {
 
   create(): void {
     this.focus = 0;
-    const { width } = this.scale;
+    setupViewport(this);
+    const width = BASE_WIDTH;
     const reg = this.registry;
     const flagRow = (id: SettingId, label: string, help: string, flag: Flag, onFirst: boolean): Omit<SettingRow, 'items'> => ({
       id,

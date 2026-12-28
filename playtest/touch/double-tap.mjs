@@ -1,28 +1,33 @@
 // AC-UI8: on a touch screen the first tap only highlights a pit, a second tap on the same
 // pit sows it, a tap elsewhere cancels. Also: tap to skip, and the "one tap" setting.
-// Runs with `--device phone-landscape` (844×390 @ dpr 3 → Fit 16:9 fills full height at zoom 390/270),
-// so a base pixel is 390/270 CSS px: `tap()` converts. Run via `npm run playtest:touch`.
+// Runs with `--device phone-landscape` (844×390 @ dpr 3 → Dynamic Width 584×270, extraX = 52,
+// zoom = 390/270), filling 844×390 edge-to-edge. `tap()` maps world (x, y) to canvas CSS px.
 import { reachMenu } from '../lib/common.mjs';
 
 const GS = `scene('GameScene')`;
+const EXTRA_X = 52;
 const Z = 390 / 270;
-const tap = (name, x, y) => ({ name, action: 'tap', x: Math.round(x * Z), y: Math.round(y * Z) });
-// Bottom row (P1) pit i is at x = 108 + 44 i, y = 158 (src/display/boardLayout.ts).
+const tap = (name, x, y) => ({ name, action: 'tap', x: Math.round((x + EXTRA_X) * Z), y: Math.round(y * Z) });
+// Bottom row (P1) pit i is at world x = 108 + 44 i, y = 158 (src/display/boardLayout.ts).
 const pit = (i) => [108 + 44 * i, 158];
 
 export default [
   reachMenu,
   {
-    name: 'Fit 16:9 fills full height on a landscape phone (844×390 → 693×390)',
+    name: 'Dynamic Width expands canvas to 584×270 and fills 844×390 edge-to-edge',
     action: 'expect',
     expect: {
-      expression: `(() => { const r = game.canvas.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; })()`,
-      equals: [693, 390],
+      expression: `(() => { const r = game.canvas.getBoundingClientRect(); return [game.canvas.width, game.canvas.height, Math.round(r.width), Math.round(r.height)]; })()`,
+      equals: [584, 270, 844, 390],
     },
   },
   tap('tap "เริ่มเกม" (traditional short by default)', 240, 195),
   { name: 'game started by touch', action: 'waitFor', expression: `game.scene.isActive('GameScene') && !game.scene.isActive('MainMenuScene')`, timeout: 5000 },
-  { name: 'wide bamboo backdrop is visible behind the board on ultrawide phones', action: 'expect', expect: { expression: `document.getElementById('board-backdrop').hidden`, equals: false } },
+  {
+    name: 'edge HUD controls anchor cleanly into the ultrawide side wings',
+    action: 'expect',
+    expect: { expression: `[${GS}.edges.left, ${GS}.edges.right]`, equals: [-52, 532] },
+  },
   { name: 'P1 first', action: 'scene', key: 'GameScene', data: { mode: 'short', firstPlayer: 0 } },
   { name: 'game ready', action: 'waitFor', expression: `${GS}.state && ${GS}.state.current === 0 && !${GS}.busy`, timeout: 3000 },
   { name: 'two taps by default', action: 'expect', expect: { expression: `${GS}.touchConfirm`, equals: true } },

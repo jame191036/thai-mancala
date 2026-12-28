@@ -11,7 +11,7 @@ import { SettingsScene } from './scenes/SettingsScene';
 import { StatsScene } from './scenes/StatsScene';
 import { CreditsScene } from './scenes/CreditsScene';
 import { TutorialScene } from './scenes/TutorialScene';
-import { BASE_HEIGHT, BASE_WIDTH, computeFitScale } from './display/integerScale';
+import { BASE_HEIGHT, BASE_WIDTH, MAX_WIDTH, computeDynamicViewport } from './display/integerScale';
 import { attachOrientationGuard, syncBoardBackdrop } from './display/mobileOverlay';
 
 const CONTAINER_ID = 'game-container';
@@ -24,17 +24,19 @@ function viewportSize(): { width: number; height: number } {
   };
 }
 
-/** Fit 16:9 zoom for the current safe container size (GDD §10). */
-function currentZoom(): number {
+/** Dynamic-width Fit viewport (480..720 × 270) for the current safe container size (GDD §10). */
+function currentViewport() {
   const { width, height } = viewportSize();
-  return computeFitScale(width, height, BASE_WIDTH, BASE_HEIGHT).zoom;
+  return computeDynamicViewport(width, height, BASE_WIDTH, BASE_HEIGHT, MAX_WIDTH);
 }
+
+const initial = currentViewport();
 
 const config: Phaser.Types.Core.GameConfig = {
   type: Phaser.AUTO,
   parent: CONTAINER_ID,
-  width: BASE_WIDTH,
-  height: BASE_HEIGHT,
+  width: initial.width,
+  height: initial.height,
   // The colour outside the game (style.css), so no frame shows while it loads.
   backgroundColor: '#100D18',
   pixelArt: true,
@@ -42,11 +44,11 @@ const config: Phaser.Types.Core.GameConfig = {
   // Gamepad support (GDD §3.8.1): see src/input/gamepad.ts.
   input: { gamepad: true },
   scale: {
-    // NONE + explicit zoom keeps the backing store at 480×270 while scaling to fit 16:9.
+    // NONE + explicit resize/zoom keeps height at 270 game px while expanding width up to 720.
     // Centering is done by the flex container in style.css.
     mode: Phaser.Scale.NONE,
     autoCenter: Phaser.Scale.NO_CENTER,
-    zoom: currentZoom(),
+    zoom: initial.zoom,
   },
   scene: [
     BootScene,
@@ -67,8 +69,13 @@ const game = new Phaser.Game(config);
 const orientation = attachOrientationGuard(game, viewportSize);
 
 function applyViewport(): void {
-  const zoom = currentZoom();
-  if (Math.abs(game.scale.zoom - zoom) > 1e-6) game.scale.setZoom(zoom);
+  const vp = currentViewport();
+  if (game.scale.width !== vp.width || game.scale.height !== vp.height) {
+    game.scale.resize(vp.width, vp.height);
+  }
+  if (Math.abs(game.scale.zoom - vp.zoom) > 1e-6) {
+    game.scale.setZoom(vp.zoom);
+  }
   orientation.sync();
   syncBoardBackdrop(game);
 }

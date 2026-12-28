@@ -606,7 +606,7 @@ zoom = k / dpr          # Phaser scale.mode = NONE, autoCenter = CENTER_BOTH, se
 
 **ข้อสังเกต:** iPhone ใช้ Fullscreen API ไม่ได้ จึงมี PWA manifest (`public/manifest.webmanifest`) แนะนำให้ "เพิ่มไปยังหน้าจอโฮม" ส่วน Android ขอเต็มจอได้ตอนแตะครั้งแรกบนหน้า Title (`requestMobileFullscreen`)
 
-**อัปเดต (2026-12-28):** เจ้าของเลือกเปลี่ยนจาก Integer Scaling เดิมมาเป็น **Fit 16:9 + `image-rendering: pixelated`** (`zoom = min(viewW / 480, viewH / 270)`) บนทุกอุปกรณ์ เพื่อให้เต็มความสูง/กว้างบนมือถือ (ทั้งในเบราว์เซอร์และ PWA) และเดสก์ท็อปโดยไม่ยืดเบี้ยว และกัน safe-area รอบรอยบาก (`env(safe-area-inset-*)`) พร้อมหน้าจอ "หมุนเครื่องเป็นแนวนอน" + auto-pause เมื่อถือแนวตั้ง (`src/display/mobileOverlay.ts`)
+**อัปเดต (2026-12-28):** เจ้าของเลือกเปลี่ยนเป็น **Dynamic Width (`480–720 × 270`) + Fit + `image-rendering: pixelated`** (`computeDynamicViewport` + `setupViewport`) — คงความสูง `270` และแกนกลาง `480×270` ไว้กลางจอ (จอ 16:9 เดสก์ท็อปได้ `480×270` เท่าเดิม) ส่วนจอมือถือแนวนอนกว้างขยายแคนวาสสูงสุดถึง `720×270` (`~2.67:1`) พร้อมฉากหลังกว้างทุกหน้า (`bg-yard`/`bg-night` `720×270`, `bamboo-wide` `960×270`) และยึดปุ่ม HUD มุมจอตามขอบซ้าย-ขวา (กันรอยบากด้วย `env(safe-area-inset-*)`) พร้อมหน้าจอ "หมุนเครื่องเป็นแนวนอน" + auto-pause เมื่อถือแนวตั้ง (`src/display/mobileOverlay.ts`)
 
 ### ความเสี่ยงทางเทคนิค: ตัวอักษรไทยบนพิกเซล 480×270
 

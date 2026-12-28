@@ -1,11 +1,12 @@
 // AC-UI5: rotating to portrait shows the "หมุนเครื่องเป็นแนวนอน" overlay and pauses an
-// active game; rotating back to landscape hides the overlay and lets the player resume.
-// Runs with `--device phone-landscape` (starts at 844×390).
+// active game; rotating back to landscape hides the overlay, restores Dynamic Width 584×270
+// filling 844×390 edge-to-edge, and lets the player resume.
 import { reachMenu } from '../lib/common.mjs';
 
 const GS = `scene('GameScene')`;
+const EXTRA_X = 52;
 const Z = 390 / 270;
-const tap = (name, x, y) => ({ name, action: 'tap', x: Math.round(x * Z), y: Math.round(y * Z) });
+const tap = (name, x, y) => ({ name, action: 'tap', x: Math.round((x + EXTRA_X) * Z), y: Math.round(y * Z) });
 
 export default [
   reachMenu,
@@ -22,11 +23,11 @@ export default [
   { name: 'rotate phone back to landscape', action: 'resize', width: 844, height: 390 },
   { name: 'overlay hidden again in landscape', action: 'waitFor', expression: `document.getElementById('rotate-overlay').hidden`, timeout: 3000 },
   {
-    name: 'canvas scales back to 693×390 in landscape',
+    name: 'canvas restores Dynamic Width 584×270 filling 844×390 edge-to-edge',
     action: 'expect',
     expect: {
-      expression: `(() => { const r = game.canvas.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; })()`,
-      equals: [693, 390],
+      expression: `(() => { const r = game.canvas.getBoundingClientRect(); return [game.canvas.width, Math.round(r.width), Math.round(r.height)]; })()`,
+      equals: [584, 844, 390],
     },
   },
   // Resume from PauseScene ("เล่นต่อ" is at centre (240, 104)).
